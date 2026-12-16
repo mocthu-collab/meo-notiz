@@ -1,18 +1,20 @@
 # Meo.Notiz
 
-PDFs im Browser lesen, Textstellen markieren und Notizen am linken oder rechten Rand anlegen.
+PDFs im Browser lesen, Textstellen markieren und Notizen am linken oder rechten Rand anlegen. Oberfläche auf Deutsch und Englisch.
 
-**Online öffnen:** https://mocthu179-collab.github.io/meo-notiz/
+**Online öffnen:** https://mocthu-collab.github.io/meo-notiz/
 
 ## Funktionen
 
 - PDF per Drag-and-drop oder „PDF öffnen“ laden
-- Eigene Tabs für den linken und rechten Rand, mit Namen und Farbe
-- Text markieren: die Notiz erscheint im Rand des aktiven Tabs, mit Pfeil zur Textstelle
+- Eigene Kategorien für den linken und rechten Rand, mit Namen und Farbe; feste Kategorie „Fragen“
+- Text markieren: der markierte Text landet automatisch in der Notiz im Rand der aktiven Kategorie
+- Zwei Notizen aufeinanderziehen, um sie zusammenzuführen
+- Textfeld, Rahmen, Pfeil (Anfang und Ende einzeln wählbar) und Nummerierung
+- Pastell-Farben und Deckkraft für jedes Werkzeug
 - Notizgröße am Eckgriff ändern, die Schrift wächst mit; Strg+A für alle Notizen
-- Nummern 1-2-3 auf die Seite setzen, Zählung läuft über alle Seiten
-- Druck auf A4 quer mit Hinweis zur kleinsten Schriftgröße
-- Notizen als `.meonote.json` sichern und wieder laden
+- Druck auf A4 mit Hinweis zur kleinsten Schriftgröße
+- Notizen als `.meonote.json` speichern und wieder öffnen
 
 ## Datenschutz
 

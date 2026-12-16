@@ -63,6 +63,14 @@ function lighten(hex, k = 0.84) {
   return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 function msg(t) { $("msg").textContent = t; }
+// Wichtige Hinweise zusätzlich groß in der Mitte einblenden
+function toast(t) {
+  msg(t);
+  let e = $("toast");
+  if (!e) { e = document.createElement("div"); e.id = "toast"; document.body.appendChild(e); }
+  e.textContent = t; e.classList.add("on");
+  clearTimeout(toast.tm); toast.tm = setTimeout(() => e.classList.remove("on"), 2600);
+}
 
 // ------------------------------------------------------------------ Sprache (DE/EN)
 function T(key, ...args) {
@@ -1001,9 +1009,9 @@ function updatePrintInfo() {
   if (min < 8) el.classList.add("warn");
 }
 async function doPrint() {
-  if (!S.pdf) return msg(T("pdfFirst"));
+  if (!S.pdf) return toast(T("pdfFirst"));
   commitEdit();
-  msg(T("printPrep"));
+  toast(T("printPrep"));
   await renderAllPages();
   // 1 CSS-px = 0,75 pt beim Drucken
   viewer.querySelectorAll(".page").forEach((d) => {
@@ -1017,7 +1025,7 @@ $("bPrint").onclick = doPrint;
 
 // ------------------------------------------------------------------ Export / Import
 function exportNotes() {
-  if (!S.pdf) return msg(T("pdfFirst"));
+  if (!S.pdf) return toast(T("pdfFirst"));
   commitEdit();
   const data = { app: "Meo.Notiz", version: 1, doc: { name: S.name, sha256: S.hash, pages: S.pages.length },
     tabs: cfg.tabs, numCur: S.numCur, items: S.items };
@@ -1029,7 +1037,7 @@ function exportNotes() {
 }
 async function importNotes(file) {
   if (!file) return;
-  if (!S.pdf) return msg(T("importFirst"));
+  if (!S.pdf) return toast(T("importFirst"));
   let d;
   try { d = JSON.parse(await file.text()); } catch { return msg(T("badFile")); }
   if (!Array.isArray(d.items)) return msg(T("badFile"));
