@@ -286,3 +286,17 @@ body .ctx-tabs { visibility: visible; }
 .sumItem .q { font-style: italic; color: #6B5F8E; font-size: 13px; margin-bottom: 3px; }
 .sumItem .t { font-size: 14px; white-space: pre-wrap; }
 @media print { #sumDlg { display: none !important; } }
+
+/* Weiterbearbeiten: zwei Schritte */
+.contDlg { width: min(520px, 94vw); }
+.steps { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.steps li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 2px solid #E6DDFF; border-radius: 12px; }
+.steps li div { display: flex; flex-direction: column; gap: 2px; }
+.steps .sub { font-size: 12px; color: #8A7BC0; }
+.steps li.done { border-color: #9FD3F5; background: #F2F9FF; }
+.steps .sub.ok { color: #2F7FC9; font-weight: 600; }
+.steps .sub.ok:empty { display: none; }
+.steps button { white-space: nowrap; }
+.steps button:disabled { opacity: .4; cursor: not-allowed; }
+.autoNote { margin: 6px 0 4px; padding: 8px 12px; background: #F2F9FF; border-radius: 10px; color: #2F7FC9; font-size: 13px; font-weight: 600; }
+.contH { margin: 14px 0 0; color: #7A68B8; font-size: 15px; }

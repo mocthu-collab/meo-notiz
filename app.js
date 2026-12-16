@@ -148,6 +148,7 @@ async function openFile(file) {
   fitWidth();
   renderNums(); updatePrintInfo();
   msg(T("opened", file.name, S.pages.length) + (S.items.length ? T("restored", countNotes()) : ""));
+  if (!$("contDlg").hidden) updateContDlg();
 }
 const countNotes = () => S.items.filter((i) => i.k === "note").length;
 
@@ -1164,10 +1165,26 @@ async function importNotes(file) {
   saveCfg(); renderTabs();
   S.items = d.items.filter((i) => i.p < S.pages.length); S.numCur = d.numCur || 1;
   persist(); redrawAll(); renderNums();
-  msg(T("imported", countNotes()));
+  msg(T("imported", countNotes())); $("contDlg").hidden = true;
 }
-$("bExport").onclick = exportNotes;
-$("bImport").onclick = () => $("fileJson").click();
+
+// Weiterbearbeiten: zwei Schritte – erst die PDF, dann die Arbeitsdatei
+function updateContDlg() {
+  const ok = !!S.pdf;
+  $("contS1").classList.toggle("done", ok);
+  $("contPdfName").textContent = ok ? "✓ " + S.name : "";
+  $("contJsonName").textContent = ok ? T("contFind", S.name.replace(/\.pdf$/i, "") + ".meonote.json") : "";
+  $("contJson").disabled = !ok;
+  $("contSave").disabled = !ok;
+  $("contSaveName").textContent = ok ? T("contSaveAs", S.name.replace(/\.pdf$/i, "") + ".meonote.json") : "";
+}
+function openContDlg() { updateContDlg(); $("contDlg").hidden = false; }
+$("bImport").onclick = openContDlg;
+$("contPdf").onclick = () => $("filePdf").click();
+$("contJson").onclick = () => $("fileJson").click();
+$("contSave").onclick = () => { exportNotes(); $("contDlg").hidden = true; };
+$("contClose").onclick = () => { $("contDlg").hidden = true; };
+$("contDlg").addEventListener("pointerdown", (e) => { if (e.target.id === "contDlg") $("contDlg").hidden = true; });
 $("fileJson").onchange = (e) => { importNotes(e.target.files[0]); e.target.value = ""; };
 $("bOpen").onclick = () => $("filePdf").click();
 $("filePdf").onchange = (e) => { openFile(e.target.files[0]); e.target.value = ""; };
@@ -1186,6 +1203,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("printDlg").hidden) { closePrintDialog(); return; }
     if (!$("sumDlg").hidden) { $("sumDlg").hidden = true; return; }
+    if (!$("contDlg").hidden) { $("contDlg").hidden = true; return; }
     if (S.editing) { commitEdit(); return; }
     S.sel.clear(); S.armed = false; renderNums(); refreshSel(); $("menu").hidden = true; return;
   }

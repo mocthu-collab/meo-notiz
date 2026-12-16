@@ -10,8 +10,7 @@
 <body>
 <header id="bar1" class="bar">
   <button id="bOpen" data-i18n="open" data-i18n-title="open_t">📂 PDF öffnen</button>
-  <button id="bImport" data-i18n="load" data-i18n-title="load_t">✏️ Weiterbearbeiten</button>
-  <button id="bExport" data-i18n="save" data-i18n-title="save_t">💾 Speichern</button>
+  <button id="bImport" data-i18n="load" data-i18n-title="load_t">✏️ Weiterarbeiten</button>
   <button id="bFinal" data-i18n="final" data-i18n-title="final_t">📄 Als PDF fertigstellen</button>
   <button id="bPrint" data-i18n="print" data-i18n-title="print_t">🖨️ Drucken</button>
   <button id="bSum" data-i18n="sum" data-i18n-title="sum_t">📋 Zusammenfassung</button>
@@ -143,6 +142,22 @@
     <div class="sumHead"><h3 data-i18n="sumTitle">📋 Zusammenfassung</h3><button id="sumClose" class="icon" data-i18n-title="close">✕</button></div>
     <p class="hint" data-i18n="sumHint"></p>
     <div id="sumBody"></div>
+  </div>
+</div>
+<div id="contDlg" class="modal" hidden>
+  <div class="dlg contDlg" role="dialog" aria-modal="true">
+    <div class="sumHead"><h3 data-i18n="contTitle">✏️ Weiterbearbeiten</h3><button id="contClose" class="icon" data-i18n-title="close">✕</button></div>
+    <p class="autoNote" data-i18n="contAuto"></p>
+    <h4 class="contH" data-i18n="contH1">💾 Sicherungsdatei anlegen</h4>
+    <ol class="steps">
+      <li id="contS0"><div><b data-i18n="contS0">Notizen als Datei sichern</b><span class="sub" data-i18n="contS0sub"></span><span class="sub ok" id="contSaveName"></span></div><button id="contSave" data-i18n="contB0">💾 Sichern</button></li>
+    </ol>
+    <h4 class="contH" data-i18n="contH2">📂 Gesicherte Arbeit öffnen</h4>
+    <p class="hint" data-i18n="contHint"></p>
+    <ol class="steps">
+      <li id="contS1"><div><b data-i18n="contS1">PDF öffnen</b><span class="sub" data-i18n="contS1sub"></span><span class="sub ok" id="contPdfName"></span></div><button id="contPdf" data-i18n="contB1">📂 PDF öffnen</button></li>
+      <li id="contS2"><div><b data-i18n="contS2">Arbeitsdatei öffnen</b><span class="sub" data-i18n="contS2sub"></span><span class="sub ok" id="contJsonName"></span></div><button id="contJson" class="primary" data-i18n="contB2">📥 Arbeitsdatei öffnen</button></li>
+    </ol>
   </div>
 </div>
 <style id="pageSize">@page { size: A4 landscape; margin: 8mm; }</style>

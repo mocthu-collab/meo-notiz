@@ -6,12 +6,18 @@ export const DICT = {
   de: {
     // Kopfzeile
     open: "📂 PDF öffnen", open_t: "PDF öffnen (Strg+O)",
-    save: "💾 Speichern", save_t: "Arbeitsdatei speichern (Strg+S): später mit „Weiterbearbeiten“ öffnen und Notizen ergänzen, Farben ändern …",
-    load: "✏️ Weiterbearbeiten", load_t: "Gespeicherte Arbeitsdatei öffnen und weiter bearbeiten (zuerst die passende PDF öffnen)",
+    load: "✏️ Weiterarbeiten", load_t: "Notizen als Datei sichern oder eine gesicherte Arbeit öffnen (Strg+S sichert direkt)",
     final: "📄 Als PDF fertigstellen", final_t: "Fertige PDF mit allen Notizen speichern. Diese Datei ist fest und wird nicht mehr bearbeitet.",
     sum: "📋 Zusammenfassung", sum_t: "Alle Notizen auf einer Seite, nach Kategorien geordnet",
     sumTitle: "📋 Zusammenfassung", sumHint: "Alle Notizen nach Kategorie. Auf einen Eintrag klicken, um zur Stelle in der PDF zu springen.",
     sumEmpty: "Noch keine Notizen.", sumPage: (p) => `S. ${p}`, sumCount: (n) => `${n} ${n === 1 ? "Eintrag" : "Einträge"}`, close: "Schließen",
+    contTitle: "✏️ Weiterarbeiten",
+    contAuto: "✓ Deine Notizen werden automatisch in diesem Browser gespeichert. Öffnest du dieselbe PDF hier wieder, sind sie sofort da.",
+    contH1: "💾 Notizen dieser PDF sichern", contS0: "Deine Notizen als Karte zur PDF sichern", contS0sub: "Jede Notiz, Markierung und Zeichnung wird mit ihrer genauen Stelle auf den Seiten gespeichert. Öffnest du später dieselbe PDF mit dieser Datei, ist alles wieder da und du arbeitest weiter.", contB0: "💾 Sichern",
+    contSaveAs: (n) => `Wird gespeichert als: ${n}`,
+    contH2: "📂 Gesicherte Arbeit öffnen", contHint: "Die Sicherungsdatei enthält nur deine Notizen, nicht die PDF. Deshalb gehören beide Dateien zusammen.",
+    contS1: "1. Dieselbe PDF öffnen, die du beim Sichern bearbeitet hast", contS1sub: "Nicht eine andere Version oder eine Kopie mit anderem Inhalt, sonst passen die Notizen nicht.", contB1: "📂 PDF öffnen",
+    contS2: "2. Die Sicherungsdatei zu dieser PDF öffnen", contS2sub: "Sie trägt denselben Namen wie die PDF, mit der Endung .meonote.json.", contFind: (n) => `Gesucht: ${n}`, contB2: "📥 Sicherungsdatei öffnen",
     finalTitle: "📄 Als PDF fertigstellen", finalGo: "📄 Weiter zum Speichern",
     finalHint: "Im nächsten Fenster als Drucker „Als PDF speichern“ bzw. „Microsoft Print to PDF“ wählen.",
     print: "🖨️ Drucken", print_t: "Drucken oder als PDF speichern (Strg+P)",
@@ -71,6 +77,13 @@ export const DICT = {
         <li><b>Text markieren:</b> Die Notiz erscheint im <b>Rand der Kategorie</b> und enthält den markierten Text.</li>
         <li><b>Notiz bearbeiten:</b> Doppelklick. <b>**Text**</b> wird fett.</li>
       </ol>
+      <h4>💾 Speichern und weiterarbeiten</h4>
+      <ol>
+        <li>Deine Notizen werden <b>automatisch</b> in diesem Browser gespeichert.</li>
+        <li><b>Weiterarbeiten → Sichern</b> legt eine Sicherungsdatei (<i>.meonote.json</i>) an, z. B. für einen anderen Computer. Die PDF selbst ist nicht enthalten.</li>
+        <li><b>Weiterarbeiten → Gesicherte Arbeit öffnen:</b> zuerst <b>dieselbe PDF</b>, dann die <b>Sicherungsdatei mit gleichem Namen</b> (z. B. <i>Artikel.pdf</i> → <i>Artikel.meonote.json</i>).</li>
+        <li><b>Als PDF fertigstellen</b> speichert eine fertige PDF mit allen Notizen, die nicht mehr bearbeitet wird.</li>
+      </ol>
       <h4>❓ Fragen</h4>
       <p>Die Kategorie <b>Fragen</b> ist fest. Ist sein Rand geschlossen, steht nur ein <b>?</b> neben der Stelle. Nummern (?-1, ?-2 …) rechts unter <b>Markieren & Notizen</b> einschalten.</p>
       <h4>✏️ Zeichnen</h4>
@@ -110,8 +123,8 @@ export const DICT = {
     nothingSel: "Nichts ausgewählt.", pdfFirst: "Zuerst eine PDF öffnen.",
     printPrep: "Seiten werden für den Druck vorbereitet …",
     printOpen: "Druckdialog geöffnet. Tipp: „Als PDF speichern“ erzeugt eine PDF mit Notizen.",
-    exported: "Arbeitsdatei gespeichert. Mit „Weiterbearbeiten“ später wieder öffnen.",
-    importFirst: "Zuerst die passende PDF öffnen, dann „Weiterbearbeiten“.",
+    exported: "Sicherungsdatei gespeichert. Später über „Weiterarbeiten“ wieder öffnen.",
+    importFirst: "Zuerst dieselbe PDF öffnen, dann die Sicherungsdatei.",
     badFile: "Die Datei ist keine gültige Notizdatei.",
     otherDoc: (n) => `Diese Notizen gehören zu „${n}“, nicht zur geöffneten PDF. Trotzdem laden? Positionen können abweichen.`,
     imported: (n) => `${n} Notizen geladen.`,
@@ -120,12 +133,18 @@ export const DICT = {
 
   en: {
     open: "📂 Open PDF", open_t: "Open PDF (Ctrl+O)",
-    save: "💾 Save", save_t: "Save a work file (Ctrl+S): open it later with “Continue editing” to add notes, change colours …",
-    load: "✏️ Continue editing", load_t: "Open a saved work file and keep editing (open the matching PDF first)",
+    load: "✏️ Continue work", load_t: "Back up your notes as a file or open saved work (Ctrl+S backs up directly)",
     final: "📄 Finish as PDF", final_t: "Save a finished PDF with all notes. This file is fixed and no longer editable.",
     sum: "📋 Summary", sum_t: "All notes on one page, sorted by category",
     sumTitle: "📋 Summary", sumHint: "All notes by category. Click an entry to jump to that place in the PDF.",
     sumEmpty: "No notes yet.", sumPage: (p) => `p. ${p}`, sumCount: (n) => `${n} ${n === 1 ? "entry" : "entries"}`, close: "Close",
+    contTitle: "✏️ Continue work",
+    contAuto: "✓ Your notes are saved automatically in this browser. If you open the same PDF here again, they are back right away.",
+    contH1: "💾 Save the notes of this PDF", contS0: "Save your notes as a map of the PDF", contS0sub: "Every note, highlight and drawing is saved with its exact place on the pages. Open the same PDF with this file later and everything is back, so you can carry on.", contB0: "💾 Back up",
+    contSaveAs: (n) => `Will be saved as: ${n}`,
+    contH2: "📂 Open saved work", contHint: "The backup file contains only your notes, not the PDF. That is why both files belong together.",
+    contS1: "1. Open the same PDF you were working on when you backed up", contS1sub: "Not another version or a copy with different content, otherwise the notes will not fit.", contB1: "📂 Open PDF",
+    contS2: "2. Open the backup file for this PDF", contS2sub: "It has the same name as the PDF, ending in .meonote.json.", contFind: (n) => `Look for: ${n}`, contB2: "📥 Open backup file",
     finalTitle: "📄 Finish as PDF", finalGo: "📄 Continue to save",
     finalHint: "In the next window choose “Save as PDF” or “Microsoft Print to PDF” as the printer.",
     print: "🖨️ Print", print_t: "Print or save as PDF (Ctrl+P)",
@@ -178,6 +197,13 @@ export const DICT = {
         <li><b>Highlight text:</b> the note appears in the <b>category's margin</b> and contains the highlighted text.</li>
         <li><b>Edit a note:</b> double-click. <b>**text**</b> becomes bold.</li>
       </ol>
+      <h4>💾 Save and continue work</h4>
+      <ol>
+        <li>Your notes are saved <b>automatically</b> in this browser.</li>
+        <li><b>Continue work → Back up</b> creates a backup file (<i>.meonote.json</i>), e.g. for another computer. The PDF itself is not included.</li>
+        <li><b>Continue work → Open saved work:</b> first <b>the same PDF</b>, then the <b>backup file with the same name</b> (e.g. <i>Article.pdf</i> → <i>Article.meonote.json</i>).</li>
+        <li><b>Finish as PDF</b> saves a finished PDF with all notes that is no longer edited.</li>
+      </ol>
       <h4>❓ Questions</h4>
       <p>The <b>Questions</b> category is fixed. If its margin is closed, only a <b>?</b> appears next to the passage. Turn on numbers (?-1, ?-2 …) under <b>Highlights & notes</b> on the right.</p>
       <h4>✏️ Drawing</h4>
@@ -215,8 +241,8 @@ export const DICT = {
     nothingSel: "Nothing selected.", pdfFirst: "Open a PDF first.",
     printPrep: "Preparing pages for printing …",
     printOpen: "Print dialog opened. Tip: “Save as PDF” creates a PDF with your notes.",
-    exported: "Work file saved. Open it later with “Continue editing”.",
-    importFirst: "Open the matching PDF first, then “Continue editing”.",
+    exported: "Backup file saved. Open it later via “Continue work”.",
+    importFirst: "Open the same PDF first, then the backup file.",
     badFile: "This file is not a valid notes file.",
     otherDoc: (n) => `These notes belong to “${n}”, not to the open PDF. Load anyway? Positions may differ.`,
     imported: (n) => `${n} notes loaded.`,
