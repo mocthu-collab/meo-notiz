@@ -17,6 +17,7 @@
   <button class="tool" data-tool="select" title="Notizen auswählen und verschieben (V)">🖱️ Auswählen</button>
   <button class="tool" data-tool="mark" title="Text markieren: Notiz landet im Rand des aktiven Tabs (H)">🖍️ Markieren</button>
   <button class="tool" data-tool="text" title="Freie Notiz an beliebiger Stelle (T)">📝 Textfeld</button>
+  <button class="tool" data-tool="box" title="Rahmen aufziehen, z. B. um eine Tabelle (R)">▭ Rahmen</button>
   <span class="sep"></span>
   <button id="bUndo" class="icon" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
   <button id="bDelete" title="Auswahl löschen (Entf)">🗑️ Löschen</button>
@@ -28,16 +29,17 @@
 
 <nav id="bar2" class="bar">
   <div class="tabrow" id="rowL">
-    <span class="sidelabel">Linker Rand</span>
+    <label class="open" title="Linken Rand für Notizen öffnen oder schließen"><input type="checkbox" id="openL"> Linker Rand</label>
     <div class="tabs" id="tabsL"></div>
     <button class="addtab" data-side="L" title="Neuen Tab im linken Rand anlegen">+ Tab</button>
     <label class="mw" title="Breite des linken Rands">↔ <input type="number" id="mwL" min="0" max="600" step="20"> pt</label>
   </div>
+  <button id="bColor" class="color" title="Farbe des aktiven Tabs ändern">🎨 Farbe</button>
   <div class="tabrow right" id="rowR">
     <label class="mw" title="Breite des rechten Rands">↔ <input type="number" id="mwR" min="0" max="600" step="20"> pt</label>
     <button class="addtab" data-side="R" title="Neuen Tab im rechten Rand anlegen">+ Tab</button>
     <div class="tabs" id="tabsR"></div>
-    <span class="sidelabel">Rechter Rand</span>
+    <label class="open" title="Rechten Rand für Notizen öffnen oder schließen">Rechter Rand <input type="checkbox" id="openR"></label>
   </div>
 </nav>
 
@@ -62,6 +64,17 @@
     </fieldset>
 
     <fieldset>
+      <legend>▭ Rahmen-Stil</legend>
+      <p class="hint" id="boxFor">Vorgabe für neue Rahmen</p>
+      <label class="row">Randfarbe <input type="color" id="bStroke"></label>
+      <label class="row">Linienstärke <span><input type="number" id="bSw" min="0.5" max="10" step="0.5"> pt</span></label>
+      <label class="row">Füllfarbe <span><input type="color" id="bFill"> <label class="check"><input type="checkbox" id="bHasFill"> gefüllt</label></span></label>
+      <label class="row">Deckkraft <input type="range" id="bAlpha" min="0.05" max="1" step="0.05"></label>
+      <label class="row">Textfarbe <input type="color" id="bTc"></label>
+      <label class="row">Schriftgröße <span><input type="number" id="bFs" min="5" max="40" step="0.5"> pt</span></label>
+    </fieldset>
+
+    <fieldset>
       <legend>🔢 Nummern</legend>
       <div class="nums" id="nums"></div>
       <p class="hint">Zahl wählen, dann auf die Seite klicken. Die Zählung läuft über alle Seiten weiter.</p>
@@ -78,8 +91,14 @@
     </fieldset>
 
     <div class="tips">
+      <b>🗂️ Eigene Kategorien einrichten</b><br>
+      Jeder Tab ist eine Kategorie mit eigener Farbe, z. B. „Vokabeln“ links und „Kernaussagen“ rechts.
+      Mit „+ Tab“ neue Kategorien anlegen, mit 🎨 die Farbe ändern. Markierst du Text, landet die Notiz
+      im Rand des gewählten Tabs, mit dem markierten Text als Inhalt.<br>
+      <b>❓ Fragen:</b> Ist der Rand des Fragen-Tabs geschlossen, erscheint nur ein Symbol ?-1, ?-2 … neben der Stelle.<br><br>
       <b>💡 Tipps</b><br>
       • Tab wählen, Text markieren: die Notiz erscheint im Rand dieses Tabs<br>
+      • Zwei Notizen aufeinanderziehen: zu einer zusammenführen<br>
       • Doppelklick auf eine Notiz: bearbeiten<br>
       • Im Notizfeld: **Text** für Fettschrift<br>
       • Blauen Eckgriff ziehen: Größe ändern<br>
