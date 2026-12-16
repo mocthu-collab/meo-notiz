@@ -37,6 +37,7 @@ function loadCfg() {
     grow: true, hlAlpha: 0.45, qNum: false, links: true }, saved);
   c.box = Object.assign({ stroke: "#E53935", sw: 1.5, fill: "#F7A8C4", hasFill: false, alpha: 0.35, tc: "#555555", fs: 10 }, c.box || {});
   c.arrow = Object.assign({ col: "#E53935", sw: 1.5 }, c.arrow || {});
+  c.num = Object.assign({ col: "#2F7FC9", sz: 18 }, c.num || {});
   if (saved.tabs && saved.v !== CFG_V) {
     // ältere Einstellungen: frühere Vorgabe-Tabs durch die neuen ersetzen, selbst angelegte behalten
     const oldDefault = ["Wörter", "Struktur", "Gedanken", "Fragen", "Allgemein", "Stichpunkte"];
@@ -205,7 +206,7 @@ function noteX(n) {
 }
 const px = (v) => v * S.scale + "px";
 const X = (x) => (x + cfg.mw.L) * S.scale;   // Seitenkoordinate (pt) -> Pixel im Seiten-Div
-const colorOf = (it) => (tabOf(it.tab)?.color) || it.col || "#9C84E8";
+const colorOf = (it) => it.col || (tabOf(it.tab)?.color) || "#9C84E8";
 
 function renderRich(el, text) {
   el.textContent = "";
@@ -239,11 +240,18 @@ function drawItems(p) {
     } else if (it.k === "num") {
       const e = document.createElement("div");
       e.className = "num" + (it.qn ? " q" : "") + (S.sel.has(it.id) ? " sel" : ""); e.dataset.id = it.id;
-      e.textContent = it.qn ? (cfg.qNum ? `?-${it.qn}` : "?") : it.n;
       e.style.left = X(it.x) + "px"; e.style.top = px(it.y);
-      e.style.height = px(it.qn ? 16 : 18); e.style.fontSize = px(it.qn ? 11 : 11);
-      if (it.qn) { e.style.padding = `0 ${px(4)}`; e.style.minWidth = px(16); e.style.borderWidth = px(1.2); }
-      else e.style.width = px(18);
+      if (it.qn) {
+        // Fragesymbol: ? immer rot, Nummer schwarz
+        e.innerHTML = `<span class="qm">?</span>` + (cfg.qNum ? `<span class="qd">-${it.qn}</span>` : "");
+        e.style.height = px(16); e.style.fontSize = px(11);
+        e.style.padding = `0 ${px(4)}`; e.style.minWidth = px(16); e.style.borderWidth = px(1.2);
+      } else {
+        const s = it.sz || 18, c = it.col || "#2F7FC9";
+        e.textContent = it.n;
+        e.style.width = e.style.height = px(s); e.style.fontSize = px(s * 0.6);
+        e.style.borderColor = e.style.color = c;
+      }
       div.appendChild(e); S.els.set(it.id, e);
     } else if (it.k === "box") {
       if (S.editing === it.id) { S.els.set(it.id, div.querySelector(`.box[data-id="${it.id}"]`)); continue; }
@@ -260,7 +268,7 @@ function drawItems(p) {
       const e = document.createElement("div");
       e.className = "note" + (S.sel.has(it.id) ? " sel" : ""); e.dataset.id = it.id;
       e.dataset.ph = (tabOf(it.tab)?.name || "Notiz") + " …";
-      e.style.background = lighten(c); e.style.borderColor = lighten(c, 0.45); e.style.color = shade(c);
+      e.style.background = lighten(c); e.style.borderColor = lighten(c, 0.45); e.style.color = it.tc || shade(c);
       placeNote(e, it);
       renderRich(e, it.text);
       const g = document.createElement("span"); g.className = "grip"; e.appendChild(g);
@@ -406,7 +414,7 @@ function newNote(p, side, x, y, tab, extra = {}) {
   const mw = cfg.mw[side] || DEF_MARGIN;
   const w = side === "P" ? 170 : Math.max(60, mw - 20);
   const fs = extra.fs || lastFontSize(p);
-  const n = Object.assign({ id: uid(), k: "note", p, side, tab: tab.id, col: tab.color, w, fs, text: "", anchors: [] }, extra);
+  const n = Object.assign({ id: uid(), k: "note", p, side, tab: tab.id, col: tab.color, w, fs, text: "", anchors: [], tc: cfg.noteTc || undefined }, extra);
   if (side === "P") n.x = x; else n.xr = 10;
   n.y = side === "P" ? y : freeY(p, side, y, fs * 1.6 + 8);
   return n;
@@ -560,9 +568,10 @@ viewer.addEventListener("pointerdown", (e) => {
   const R = div.getBoundingClientRect();
   const x = (e.clientX - R.left) / S.scale - cfg.mw.L, y = (e.clientY - R.top) / S.scale;
   const p = +div.dataset.p;
-  if (S.armed) {
+  if (S.tool === "num") {
     pushUndo();
-    S.items.push({ id: uid(), k: "num", p, x: x - 9, y: y - 9, n: S.numCur });
+    const s = cfg.num.sz;
+    S.items.push({ id: uid(), k: "num", p, x: x - s / 2, y: y - s / 2, n: S.numCur, col: cfg.num.col, sz: s });
     S.numCur++; persist(); drawItems(p); renderNums();
     e.preventDefault(); return;
   }
@@ -751,32 +760,7 @@ $("fw").addEventListener("change", () => {
 });
 $("grow").addEventListener("change", () => { cfg.grow = $("grow").checked; saveCfg(); });
 
-// Rahmen-Stil: gilt für ausgewählte Rahmen und als Vorgabe für neue
-const BOXF = { bStroke: "stroke", bSw: "sw", bFill: "fill", bHasFill: "hasFill", bAlpha: "alpha", bTc: "tc", bFs: "fs" };
-function selBoxes() { return S.items.filter((i) => i.k === "box" && S.sel.has(i.id)); }
-function updateBoxPanel() {
-  const src = selBoxes()[0] || cfg.box;
-  $("boxFor").textContent = selBoxes().length ? `${selBoxes().length} Rahmen ausgewählt` : "Vorgabe für neue Rahmen";
-  for (const [id, k] of Object.entries(BOXF)) {
-    const el = $(id);
-    if (el.type === "checkbox") el.checked = !!src[k]; else el.value = src[k];
-  }
-}
-for (const [id, k] of Object.entries(BOXF)) {
-  $(id).addEventListener("input", () => {
-    const el = $(id);
-    const v = el.type === "checkbox" ? el.checked : el.type === "color" ? el.value : parseFloat(el.value);
-    if (typeof v === "number" && !(v >= 0)) return;
-    const bs = selBoxes();
-    if (k === "fill" && el.type === "color") { cfg.box.hasFill = true; $("bHasFill").checked = true; bs.forEach((b) => (b.hasFill = true)); }
-    cfg.box[k] = v; saveCfg();
-    if (bs.length) {
-      bs.forEach((b) => (b[k] = v));
-      bs.forEach((b) => { const e = S.els.get(b.id); if (e) placeBox(e, b); });
-      persist();
-    }
-  });
-}
+function updateBoxPanel() { renderPalette(); }
 
 function deleteSel() {
   if (!S.sel.size) return msg("Nichts ausgewählt.");
@@ -793,15 +777,14 @@ function renderNums() {
   for (let k = start; k < start + 3; k++) {
     const b = document.createElement("button");
     b.textContent = k; b.title = `Nummer ${k} setzen`;
-    if (S.armed && k === S.numCur) b.classList.add("on");
-    b.onclick = () => { S.armed = !(S.armed && S.numCur === k); S.numCur = k; document.body.classList.toggle("armed", S.armed); renderNums(); };
+    if (S.tool === "num" && k === S.numCur) b.classList.add("on");
+    b.onclick = () => { S.numCur = k; setTool("num"); };
     box.appendChild(b);
   }
   const r = document.createElement("button");
   r.className = "reset"; r.textContent = "↺ 1"; r.title = "Wieder bei 1 beginnen";
   r.onclick = () => { S.numCur = 1; persist(); renderNums(); };
   box.appendChild(r);
-  document.body.classList.toggle("armed", S.armed);
 }
 
 // ------------------------------------------------------------------ Tabs
@@ -905,7 +888,6 @@ for (const side of ["L", "R"]) {
     saveCfg(); syncMarginInputs(); if (S.pdf) buildPages(); updatePrintInfo();
   });
 }
-renderPalette();
 
 function zoom(f) {
   if (!S.pdf) return;
@@ -929,8 +911,11 @@ function setTool(t) {
   S.tool = t;
   document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("on", b.dataset.tool === t));
   document.body.className = document.body.className.replace(/\bt-\w+/g, "").trim() + " t-" + t;
-  if (S.armed) { S.armed = false; renderNums(); }
-  if ($("swatches")) { renderPalette(); updateContext(); }
+  renderNums();
+  if (S.ready) {
+    if (t !== "select" && S.sel.size) { S.sel.clear(); refreshSel(); }
+    renderPalette(); updateContext();
+  }
 }
 document.querySelectorAll(".tool").forEach((b) => b.onclick = () => setTool(b.dataset.tool));
 
@@ -1021,95 +1006,101 @@ document.addEventListener("keydown", (e) => {
     S.sel = new Set(S.items.filter((i) => i.k === "note").map((i) => i.id)); refreshSel();
   } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSel(); }
   else if (!mod && !e.altKey) {
-    const t = { v: "select", h: "mark", t: "text", r: "box", p: "arrow" }[e.key.toLowerCase()];
+    const t = { v: "select", h: "mark", t: "text", r: "box", p: "arrow", n: "num" }[e.key.toLowerCase()];
     if (t) setTool(t);
   }
 });
 
 // ------------------------------------------------------------------ Start
-// ------------------------------------------------------------------ Farbpalette & Deckkraft
-// Die Farbe gilt für das aktive Werkzeug: Markieren → aktiver Tab, Rahmen → Randfarbe, Pfeil → Pfeilfarbe.
-// Sind Rahmen oder Pfeile ausgewählt, werden diese umgefärbt.
-function paletteTarget() {
-  const sel = S.items.filter((i) => S.sel.has(i.id) && (i.k === "box" || i.k === "arrow"));
-  if (sel.length) return { kind: "sel", sel };
-  if (S.tool === "box") return { kind: "box" };
-  if (S.tool === "arrow") return { kind: "arrow" };
-  return { kind: "tab" };
+// ------------------------------------------------------------------ Stil-Tafel
+// Eine Tafel für alle Werkzeuge (wie „Kiểu dáng“ in der Desktop-Version).
+// Sind Objekte ausgewählt, gilt sie für diese, sonst als Vorgabe für das aktive Werkzeug.
+const STY_KEYS = ["stroke", "sw", "fill", "hasFill", "alpha", "tc", "fs"];
+const SUPPORT = { note: ["stroke", "alpha", "tc"], box: STY_KEYS, arrow: ["stroke", "sw", "alpha"], num: ["stroke", "fs"] };
+const KIND_LABEL = { note: "🖍️ Markieren", box: "▭ Rahmen", arrow: "➜ Pfeil", num: "🔢 Nummer" };
+function styleTarget() {
+  const sel = S.items.filter((i) => S.sel.has(i.id) && ["note", "box", "arrow"].includes(i.k) || (S.sel.has(i.id) && i.k === "num" && !i.qn));
+  if (sel.length) return { kind: sel[0].k, sel: sel.filter((i) => i.k === sel[0].k) };
+  return { kind: { box: "box", arrow: "arrow", num: "num" }[S.tool] || "note", sel: null };
 }
-function currentColor() {
-  const t = paletteTarget();
-  if (t.kind === "sel") return t.sel[0].k === "box" ? t.sel[0].stroke : t.sel[0].col;
-  if (t.kind === "box") return cfg.box.stroke;
-  if (t.kind === "arrow") return cfg.arrow.col;
-  return activeTab().color;
-}
-function currentAlpha() {
-  const t = paletteTarget();
-  if (t.kind === "sel") return t.sel[0].k === "box" ? t.sel[0].alpha : t.sel[0].a ?? 1;
-  if (t.kind === "box") return cfg.box.alpha;
-  if (t.kind === "arrow") return cfg.arrow.a ?? 1;
-  return cfg.hlAlpha;
-}
-function applyColor(c) {
-  const t = paletteTarget();
-  if (t.kind === "tab") {
-    const tab = activeTab(); tab.color = c;
-    S.items.forEach((i) => { if (i.tab === tab.id) i.col = c; });
-    saveCfg(); persist(); renderTabs(); redrawAll();
-  } else {
-    pushUndo();
-    if (t.kind === "sel") t.sel.forEach((i) => { if (i.k === "box") i.stroke = c; else i.col = c; });
-    if (t.kind === "box") cfg.box.stroke = c;
-    if (t.kind === "arrow") cfg.arrow.col = c;
-    saveCfg(); persist(); redrawAll(); updateBoxPanel();
+function styGet(kind, it, k) {
+  if (kind === "note") {
+    const c = it ? colorOf(it) : activeTab().color;
+    if (k === "stroke") return c;
+    if (k === "alpha") return cfg.hlAlpha;
+    if (k === "tc") return (it ? it.tc : cfg.noteTc) || shade(c);
+    return undefined;
   }
-  renderPalette();
+  if (kind === "box") return (it || cfg.box)[k];
+  if (kind === "arrow") { const o = it || cfg.arrow; return k === "stroke" ? o.col : k === "alpha" ? o.a ?? 1 : o[k]; }
+  if (kind === "num") { const o = it || cfg.num; return k === "stroke" ? o.col : k === "fs" ? o.sz : undefined; }
 }
-function applyAlpha(a) {
-  const t = paletteTarget();
-  if (t.kind === "tab") { cfg.hlAlpha = a; saveCfg(); redrawAll(); return; }
-  if (t.kind === "sel") t.sel.forEach((i) => { if (i.k === "box") { i.alpha = a; i.hasFill = true; } else i.a = a; });
-  if (t.kind === "box") { cfg.box.alpha = a; cfg.box.hasFill = true; }
-  if (t.kind === "arrow") cfg.arrow.a = a;
-  saveCfg(); persist(); redrawAll(); updateBoxPanel();
+function stySet(kind, it, k, v) {
+  if (kind === "note") {
+    if (k === "alpha") cfg.hlAlpha = v;
+    else if (k === "tc") { if (it) it.tc = v; else cfg.noteTc = v; }
+    else if (k === "stroke") {
+      if (it) { it.col = v; S.items.forEach((h) => { if (h.k === "hl" && h.note === it.id) h.col = v; }); }
+      else { const tab = activeTab(); tab.color = v; S.items.forEach((i) => { if (i.tab === tab.id) i.col = v; }); renderTabs(); }
+    }
+  } else if (kind === "box") { const o = it || cfg.box; o[k] = v; if (k === "fill") o.hasFill = true; }
+  else if (kind === "arrow") { (it || cfg.arrow)[k === "stroke" ? "col" : k === "alpha" ? "a" : k] = v; }
+  else if (kind === "num") { (it || cfg.num)[k === "stroke" ? "col" : "sz"] = v; }
+}
+function applyStyle(k, v, live = false) {
+  const t = styleTarget();
+  if (t.sel) { if (!live) pushUndo(); t.sel.forEach((i) => stySet(t.kind, i, k, v)); } else stySet(t.kind, null, k, v);
+  saveCfg(); persist(); redrawAll();
 }
 function renderPalette() {
-  const box = $("swatches"); box.textContent = "";
-  const cur = currentColor().toLowerCase();
-  for (const c of PALETTE) {
-    const b = document.createElement("button");
-    b.className = "sw" + (c.toLowerCase() === cur ? " on" : ""); b.style.background = c; b.title = c;
-    b.onclick = () => applyColor(c);
-    box.appendChild(b);
-  }
-  const t = paletteTarget();
-  $("palFor").textContent = { tab: `Farbe · ${activeTab().name}`, box: "Rahmen", arrow: "Pfeil", sel: "Auswahl" }[t.kind];
-  $("alpha").value = currentAlpha();
+  if (!$("styFor")) return;
+  const t = styleTarget(), it = t.sel?.[0] || null, sup = SUPPORT[t.kind];
+  $("styFor").textContent = KIND_LABEL[t.kind] + (t.sel ? ` (${t.sel.length} ausgewählt)` : t.kind === "note" ? ` · ${activeTab().name}` : "");
+  document.querySelectorAll("#fsStyle [data-k]").forEach((row) => row.classList.toggle("off", !sup.includes(row.dataset.k)));
+  for (const k of ["stroke", "fill", "tc"]) $("c_" + k).style.background = styGet(t.kind, it, k) || "#ffffff";
+  $("sSw").value = styGet(t.kind, it, "sw") ?? "";
+  $("sHasFill").checked = !!styGet(t.kind, it, "hasFill");
+  $("sAlpha").value = styGet(t.kind, it, "alpha") ?? 1;
+  $("sFs").value = styGet(t.kind, it, "fs") ?? "";
 }
-$("bColor").onclick = () => {
-  const c = $("colorPick"); c.value = currentColor();
-  c.oninput = () => applyColor(c.value);
-  c.click();
-};
-$("alpha").addEventListener("input", (e) => applyAlpha(parseFloat(e.target.value)));
-// Seitenleiste: nur die Abschnitte zum aktiven Werkzeug bzw. zur Auswahl zeigen
+// Farbfelder öffnen die Pastell-Palette
+function openPop(k, btn) {
+  const pop = $("cpop"); pop.textContent = "";
+  for (const c of PALETTE) {
+    const b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.title = c;
+    b.onclick = () => { pop.hidden = true; applyStyle(k, c); };
+    pop.appendChild(b);
+  }
+  const own = document.createElement("button"); own.className = "own"; own.textContent = "🎨 Eigene Farbe";
+  own.onclick = () => {
+    pop.hidden = true;
+    const cp = $("colorPick"), t = styleTarget();
+    cp.value = styGet(t.kind, t.sel?.[0] || null, k) || "#ffffff";
+    cp.oninput = () => applyStyle(k, cp.value, true);
+    cp.click();
+  };
+  pop.appendChild(own);
+  const r = btn.getBoundingClientRect();
+  pop.style.left = Math.max(8, r.right - 210) + "px"; pop.style.top = r.bottom + 4 + "px"; pop.hidden = false;
+}
+for (const k of ["stroke", "fill", "tc"]) $("c_" + k).onclick = (e) => { e.stopPropagation(); openPop(k, e.currentTarget); };
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#cpop,.cpill")) $("cpop").hidden = true; });
+$("sSw").addEventListener("change", (e) => { const v = parseFloat(e.target.value); if (v > 0) applyStyle("sw", v); });
+$("sFs").addEventListener("change", (e) => { const v = parseFloat(e.target.value); if (v > 0) applyStyle("fs", v); });
+$("sHasFill").addEventListener("change", (e) => applyStyle("hasFill", e.target.checked));
+$("sAlpha").addEventListener("pointerdown", () => { if (styleTarget().sel) pushUndo(); });
+$("sAlpha").addEventListener("input", (e) => applyStyle("alpha", parseFloat(e.target.value), true));
+// Seitenleiste: Abschnitte passend zum Werkzeug bzw. zur Auswahl
 function updateContext() {
   const kinds = new Set(S.items.filter((i) => S.sel.has(i.id)).map((i) => i.k));
   $("fsNote").hidden = !(["mark", "text"].includes(S.tool) || kinds.has("note"));
-  $("fsBox").hidden = !(S.tool === "box" || kinds.has("box"));
+  $("fsNum").hidden = S.tool !== "num";
+  $("fsStyle").hidden = S.tool === "select" && !S.sel.size;
 }
 $("links").checked = cfg.links;
-$("links").addEventListener("change", (e) => { cfg.links = e.target.checked; saveCfg(); redrawAll(); });
-$("aSw").value = cfg.arrow.sw;
-$("aSw").addEventListener("change", (e) => {
-  const v = parseFloat(e.target.value); if (!(v > 0)) return;
-  cfg.arrow.sw = v; saveCfg();
-  const sel = S.items.filter((i) => i.k === "arrow" && S.sel.has(i.id));
-  if (sel.length) { pushUndo(); sel.forEach((i) => (i.sw = v)); persist(); redrawAll(); }
-});
-$("qNum").checked = cfg.qNum;
+$("links").addEventListener("change", (e) => { cfg.links = e.target.checked; saveCfg(); redrawAll(); });$("qNum").checked = cfg.qNum;
 $("qNum").addEventListener("change", (e) => { cfg.qNum = e.target.checked; saveCfg(); redrawAll(); });
 
+S.ready = true;
 syncMarginInputs(); renderTabs(); renderNums(); setTool("mark"); updateSide(); updateBoxPanel(); renderPalette();
 window.addEventListener("resize", () => { if (S.pdf) viewer.dispatchEvent(new Event("scroll")); });

@@ -170,3 +170,25 @@ body.t-box .ctx-num, body.t-arrow .ctx-num { display: none; }
 #bar2 .tabrow .tabs { flex-wrap: wrap; min-width: 0; }
 #rowR .tabs { justify-content: flex-end; }
 #bar2 .open, #bar2 .mw, #bar2 .addtab { flex-shrink: 0; white-space: nowrap; }
+
+/* Version 4: Randzeile nur mit linkem/rechtem Rand, Einstellungen rechts */
+#bar2 { grid-template-columns: 1fr 1fr; }
+#rowL { grid-column: 1; } #rowR { grid-column: 2; }
+body .ctx-tabs { visibility: visible; }
+#fsPal .swatches { flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+#fsPal .sw { width: 22px; height: 22px; }
+#fsPal .palfor { font-weight: 600; margin-left: 4px; }
+#fsPal .alpha input { width: 90px; }
+#fsPal [hidden] { display: none; }
+.num.q .qm { color: #E53935; }
+.num.q .qd { color: #222; }
+#fsNum .nums { display: flex; gap: 5px; margin-bottom: 4px; }
+
+/* Stil-Tafel */
+.cpill { width: 44px; height: 24px; padding: 0; border-radius: 12px; border: 2px solid #D9CFF5; cursor: pointer; }
+#fsStyle .row.off { opacity: .35; pointer-events: none; }
+#fsStyle input[type=range] { width: 120px; }
+.cpop { position: fixed; z-index: 50; width: 200px; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; background: #fff; border: 2px solid #E6DDFF; border-radius: 14px; box-shadow: 0 6px 20px rgba(91,75,138,.18); }
+.cpop[hidden] { display: none; }
+.cpop .sw { width: 24px; height: 24px; }
+.cpop .own { width: 100%; font-size: 12px; padding: 4px; }
