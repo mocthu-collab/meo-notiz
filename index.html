@@ -9,38 +9,50 @@
 </head>
 <body>
 <header id="bar1" class="bar">
-  <button id="bOpen" title="PDF öffnen (Strg+O)">📂 PDF öffnen</button>
-  <button id="bExport" title="Notizen als Datei sichern (Strg+S)">💾 Notizen sichern</button>
-  <button id="bImport" title="Gesicherte Notizen laden">📥 Notizen laden</button>
-  <button id="bPrint" title="Drucken oder als PDF speichern (Strg+P)">🖨️ Drucken</button>
+  <button id="bOpen" data-i18n="open" data-i18n-title="open_t">📂 PDF öffnen</button>
+  <button id="bExport" data-i18n="save" data-i18n-title="save_t">💾 Notizen sichern</button>
+  <button id="bImport" data-i18n="load" data-i18n-title="load_t">📥 Notizen laden</button>
+  <button id="bPrint" data-i18n="print" data-i18n-title="print_t">🖨️ Drucken</button>
   <span class="sep"></span>
-  <button class="tool" data-tool="select" title="Notizen auswählen und verschieben (V)">🖱️ Auswählen</button>
-  <button class="tool" data-tool="mark" title="Text markieren: Notiz landet im Rand des aktiven Tabs (H)">🖍️ Markieren</button>
-  <button class="tool" data-tool="text" title="Freie Notiz an beliebiger Stelle (T)">📝 Textfeld</button>
-  <button class="tool" data-tool="box" title="Rahmen aufziehen, z. B. um eine Tabelle (R)">▭ Rahmen</button>
-  <button class="tool" data-tool="arrow" title="Pfeil zeichnen (P)">➜ Pfeil</button>
-  <button class="tool" data-tool="num" title="Nummer auf die Seite setzen (N)">🔢 Nummer</button>
+  <button class="tool" data-tool="select" data-i18n="t_select" data-i18n-title="t_select_t">🖱️ Auswählen</button>
+  <button class="tool" data-tool="mark" data-i18n="t_mark" data-i18n-title="t_mark_t">🖍️ Markieren</button>
+  <button class="tool" data-tool="text" data-i18n="t_text" data-i18n-title="t_text_t">📝 Textfeld</button>
+  <button class="tool" data-tool="box" data-i18n="t_box" data-i18n-title="t_box_t">▭ Rahmen</button>
+  <button class="tool" data-tool="arrow" data-i18n="t_arrow" data-i18n-title="t_arrow_t">➜ Pfeil</button>
+  <button class="tool" data-tool="num" data-i18n="t_num" data-i18n-title="t_num_t">🔢 Nummer</button>
   <span class="sep"></span>
-  <button id="bUndo" class="icon" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
-  <button id="bDelete" title="Auswahl löschen (Entf)">🗑️ Löschen</button>
+  <button id="bUndo" class="icon" data-i18n-title="undo_t" data-i18n-aria="undo_t">↶</button>
+  <button id="bDelete" data-i18n="del" data-i18n-title="del_t">🗑️ Löschen</button>
   <div class="brand">
-    <img src="img/logo.png" alt="" width="40" height="33">
-    <div><b>Meo.Notiz</b><span>PDF-Notizen</span></div>
+    <button id="bLang" class="lang" data-i18n-title="lang_t"><b>DE</b>/EN</button>
+    <div class="logo-stack" title="Meo.Notiz – PDF-Notizen">
+      <!-- Rundes Logo, Name symmetrisch im Bogen unter dem Kreis (Mittelpunkt 50/38) -->
+      <svg class="logo-svg" viewBox="0 0 100 92" role="img" aria-label="Meo.Notiz">
+        <defs>
+          <clipPath id="logoClip"><circle cx="50" cy="38" r="28"/></clipPath>
+          <path id="arcPath" d="M 8.3 52 A 44 44 0 0 0 91.7 52"/>
+          <linearGradient id="arcGrad" x1="0" x2="1"><stop offset="0" stop-color="#9C84E8"/><stop offset=".5" stop-color="#B98AD8"/><stop offset="1" stop-color="#9C84E8"/></linearGradient>
+        </defs>
+        <circle cx="50" cy="38" r="29.5" fill="#fff" stroke="#C9B6FF" stroke-width="2.5"/>
+        <image href="img/logo.png" x="20" y="10" width="60" height="56" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
+        <text class="arcText" fill="url(#arcGrad)"><textPath href="#arcPath" startOffset="50%" text-anchor="middle">Meo<tspan font-size="10" dx="1.5" dy="-1">🐾</tspan><tspan dx="1.5" dy="1">Notiz</tspan></textPath></text>
+      </svg>
+    </div>
   </div>
 </header>
 
 <nav id="bar2" class="bar">
   <div class="tabrow ctx-tabs" id="rowL">
-    <label class="open" title="Linken Rand für Notizen öffnen oder schließen"><input type="checkbox" id="openL"> Linker Rand</label>
+    <label class="open" data-i18n-title="openL_t"><input type="checkbox" id="openL"> <span data-i18n="marginL">Linker Rand</span></label>
     <div class="tabs" id="tabsL"></div>
-    <button class="addtab" data-side="L" title="Neuen Tab im linken Rand anlegen">+ Tab</button>
-    <label class="mw" title="Breite des linken Rands">↔ <input type="number" id="mwL" min="0" max="600" step="20"> pt</label>
+    <button class="addtab" data-side="L" data-i18n-title="addL_t">+ Tab</button>
+    <label class="mw" data-i18n-title="mwL_t">↔ <input type="number" id="mwL" min="0" max="600" step="20"> pt</label>
   </div>
   <div class="tabrow right ctx-tabs" id="rowR">
-    <label class="mw" title="Breite des rechten Rands">↔ <input type="number" id="mwR" min="0" max="600" step="20"> pt</label>
-    <button class="addtab" data-side="R" title="Neuen Tab im rechten Rand anlegen">+ Tab</button>
+    <label class="mw" data-i18n-title="mwR_t">↔ <input type="number" id="mwR" min="0" max="600" step="20"> pt</label>
+    <button class="addtab" data-side="R" data-i18n-title="addR_t">+ Tab</button>
     <div class="tabs" id="tabsR"></div>
-    <label class="open" title="Rechten Rand für Notizen öffnen oder schließen">Rechter Rand <input type="checkbox" id="openR"></label>
+    <label class="open" data-i18n-title="openR_t"><span data-i18n="marginR">Rechter Rand</span> <input type="checkbox" id="openR"></label>
   </div>
 </nav>
 
@@ -48,79 +60,56 @@
   <section id="frame">
     <div id="viewer" tabindex="0"></div>
     <div id="welcome">
-      <p class="warn" id="fileWarn" hidden>Diese Seite wurde direkt als Datei geöffnet. So kann der Browser die PDF-Bibliothek nicht laden.<br>Bitte über „Meo Note Web starten.bat“ oder über die Web-Adresse öffnen.</p>
-      <p class="big">PDF hier ablegen 🐾</p>
-      <p>oder oben auf „📂 PDF öffnen“ klicken</p>
-      <p class="small">Die PDF bleibt auf diesem Computer. Gespeichert werden nur deine Notizen, hier im Browser.</p>
+      <p class="warn" id="fileWarn" data-i18n="fileWarn" hidden>Diese Seite wurde direkt als Datei geöffnet. So kann der Browser die PDF-Bibliothek nicht laden.<br>Bitte über „Meo Note Web starten.bat“ oder über die Web-Adresse öffnen.</p>
+      <p class="big" data-i18n="drop">PDF hier ablegen 🐾</p>
+      <p data-i18n="drop2">oder oben auf „📂 PDF öffnen“ klicken</p>
+      <p class="small" data-i18n="privacy">Die PDF bleibt auf diesem Computer. Gespeichert werden nur deine Notizen, hier im Browser.</p>
     </div>
   </section>
 
   <aside id="side">
     <fieldset id="fsStyle">
-      <legend>🎨 Stil</legend>
-      <p class="hint">Stil für: <b id="styFor"></b></p>
-      <div class="row" data-k="stroke"><span>Randfarbe / Linie</span><button class="cpill" id="c_stroke" title="Farbe wählen"></button></div>
-      <label class="row" data-k="sw">Linienstärke <span><input type="number" id="sSw" min="0.5" max="10" step="0.5"> pt</span></label>
-      <div class="row" data-k="fill"><span>Füllfarbe</span><span><button class="cpill" id="c_fill" title="Farbe wählen"></button> <label class="check"><input type="checkbox" id="sHasFill"> gefüllt</label></span></div>
-      <label class="row" data-k="alpha">Deckkraft <input type="range" id="sAlpha" min="0.05" max="1" step="0.05"></label>
-      <div class="row" data-k="tc"><span>Textfarbe</span><button class="cpill" id="c_tc" title="Farbe wählen"></button></div>
-      <label class="row" data-k="fs">Schriftgröße <span><input type="number" id="sFs" min="5" max="60" step="0.5"> pt</span></label>
+      <legend data-i18n="style">🎨 Stil</legend>
+      <p class="hint"><span data-i18n="styleFor">Stil für:</span> <b id="styFor"></b></p>
+      <div class="row" data-k="stroke"><span data-i18n="stroke">Randfarbe / Linie</span><button class="cpill" id="c_stroke" data-i18n-title="pickColor"></button></div>
+      <label class="row" data-k="sw"><span data-i18n="sw">Linienstärke</span> <span><input type="number" id="sSw" min="0.5" max="10" step="0.5"> pt</span></label>
+      <div class="row" data-k="fill"><span data-i18n="fill">Füllfarbe</span><span><button class="cpill" id="c_fill" data-i18n-title="pickColor"></button> <label class="check"><input type="checkbox" id="sHasFill"> <span data-i18n="filled">gefüllt</span></label></span></div>
+      <label class="row" data-k="alpha"><span data-i18n="alpha">Deckkraft</span> <input type="range" id="sAlpha" min="0.05" max="1" step="0.05"></label>
+      <div class="row" data-k="tc"><span data-i18n="tc">Textfarbe</span><button class="cpill" id="c_tc" data-i18n-title="pickColor"></button></div>
+      <label class="row" data-k="fs"><span data-i18n="fsz">Schriftgröße</span> <span><input type="number" id="sFs" min="5" max="60" step="0.5"> pt</span></label>
     </fieldset>
     <fieldset id="fsNote">
-      <legend>🖍️ Markieren & Notizen</legend>
+      <legend data-i18n="notes">🖍️ Markieren & Notizen</legend>
       <p class="hint" id="selInfo">Notiz anklicken oder Strg+A für alle Notizen.</p>
-      <label class="row">Schriftgröße <span><input type="number" id="fs" min="6" max="40" step="0.5"> pt</span></label>
-      <label class="row">Breite <span><input type="number" id="fw" min="40" max="600" step="10"> pt</span></label>
-      <label class="check"><input type="checkbox" id="grow" checked> Schrift wächst mit der Notiz</label>
-      <label class="check"><input type="checkbox" id="links"> Verbindungslinien zur Textstelle</label>
-      <label class="check"><input type="checkbox" id="qNum"> Fragen nummerieren (?-1, ?-2 …)</label>
+      <label class="row"><span data-i18n="fsz">Schriftgröße</span> <span><input type="number" id="fs" min="6" max="40" step="0.5"> pt</span></label>
+      <label class="row"><span data-i18n="width">Breite</span> <span><input type="number" id="fw" min="40" max="600" step="10"> pt</span></label>
+      <label class="check"><input type="checkbox" id="grow" checked> <span data-i18n="grow">Schrift wächst mit der Notiz</span></label>
+      <label class="check"><input type="checkbox" id="links"> <span data-i18n="links">Verbindungslinien zur Textstelle</span></label>
+      <label class="check"><input type="checkbox" id="qNum"> <span data-i18n="qNum">Fragen nummerieren (?-1, ?-2 …)</span></label>
     </fieldset>
 
     <fieldset id="fsNum">
-      <legend>🔢 Nummern</legend>
+      <legend data-i18n="nums">🔢 Nummern</legend>
       <div class="nums" id="nums"></div>
-      <p class="hint">Zahl wählen, dann auf die Seite klicken. Die Zählung läuft über alle Seiten weiter.</p>
+      <p class="hint" data-i18n="numsHint">Zahl wählen, dann auf die Seite klicken. Die Zählung läuft über alle Seiten weiter.</p>
     </fieldset>
 
     <fieldset>
-      <legend>🖨️ Druck A4</legend>
+      <legend data-i18n="printA4">🖨️ Druck A4</legend>
       <p class="hint" id="printInfo">Noch keine Notizen.</p>
     </fieldset>
 
     <fieldset>
-      <legend>🔍 Zoom</legend>
-      <div class="zoom"><button id="zOut" aria-label="Verkleinern">−</button><button id="zIn" aria-label="Vergrößern">+</button><button id="zFit">↔ Seitenbreite</button></div>
+      <legend data-i18n="zoom">🔍 Zoom</legend>
+      <div class="zoom"><button id="zOut" data-i18n-aria="zOut" data-i18n-title="zOut">−</button><button id="zIn" data-i18n-aria="zIn" data-i18n-title="zIn">+</button><button id="zFit" data-i18n="zFit">↔ Seitenbreite</button></div>
     </fieldset>
 
-    <div class="tips">
-      <h4>🚀 So geht's</h4>
-      <ol>
-        <li><b>PDF öffnen</b> oder ins Fenster ziehen.</li>
-        <li><b>Rand öffnen:</b> Häkchen bei <b>Linker Rand</b> oder <b>Rechter Rand</b> setzen. Dann erscheinen die Gruppen dieser Seite.</li>
-        <li><b>Gruppen einrichten:</b> Doppelklick auf „Gruppe A“ usw. und einen eigenen Namen geben, z. B. <i>Vokabeln</i> oder <i>Kernaussagen</i>. Mit <b>+ Tab</b> weitere Gruppen anlegen.</li>
-        <li><b>Farbe wählen:</b> Gruppe anklicken, dann rechts unter <b>🎨 Stil</b> auf das Farbfeld klicken. Der Regler <b>Deckkraft</b> macht die Markierung heller oder kräftiger.</li>
-        <li><b>Text markieren:</b> Die Notiz erscheint im <b>Rand der Gruppe</b> und enthält den markierten Text.</li>
-        <li><b>Notiz bearbeiten:</b> Doppelklick. <b>**Text**</b> wird fett.</li>
-      </ol>
-      <h4>❓ Fragen</h4>
-      <p>Der Tab <b>Fragen</b> ist fest. Ist sein Rand geschlossen, steht nur ein <b>?</b> neben der Stelle. Nummern (?-1, ?-2 …) rechts unter <b>Markieren & Notizen</b> einschalten.</p>
-      <h4>✏️ Zeichnen</h4>
-      <p><b>Rahmen</b>, <b>Pfeil</b> und <b>Nummer</b> oben wählen. Farbe, Linie, Füllung und Schrift stellst du rechts unter <b>🎨 Stil</b> ein.</p>
-      <h4>⌨️ Kurzbefehle</h4>
-      <ul>
-        <li><b>Zwei Notizen aufeinanderziehen:</b> zusammenführen</li>
-        <li><b>Blauer Eckgriff:</b> Größe ändern</li>
-        <li><b>Rechtsklick auf Tab:</b> umbenennen, Seite wechseln, löschen</li>
-        <li><b>Strg+A</b> alle Notizen · <b>Entf</b> löschen · <b>Strg+Z</b> rückgängig</li>
-        <li><b>V</b> Auswählen · <b>H</b> Markieren · <b>T</b> Textfeld · <b>R</b> Rahmen · <b>P</b> Pfeil · <b>N</b> Nummer</li>
-        <li><b>Strg + Mausrad:</b> zoomen</li>
-      </ul>
-    </div>
-    <p class="legal"><a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="datenschutz.html#impressum" target="_blank">Impressum</a></p>
+    <div class="tips" data-i18n="tips"></div>
+    <p class="legal" data-i18n="legal"><a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="datenschutz.html#impressum" target="_blank">Impressum</a></p>
   </aside>
 </main>
 
-<footer id="status"><span id="msg">Eine PDF öffnen, um mit den Notizen zu beginnen.</span><span id="pageInfo"></span></footer>
+<footer id="status"><span id="msg" data-i18n="start">Eine PDF öffnen, um mit den Notizen zu beginnen.</span><span id="pageInfo"></span></footer>
 
 <div id="menu" class="menu" hidden></div>
 <input type="file" id="filePdf" accept="application/pdf,.pdf" hidden>

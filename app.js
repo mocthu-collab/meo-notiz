@@ -2,6 +2,7 @@
 // gespeichert werden nur die Notizen (localStorage), zugeordnet über den SHA-256 der Datei.
 import * as pdfjsLib from "./vendor/pdf.min.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
+import { DICT } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
@@ -34,7 +35,8 @@ function loadCfg() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("meonote:cfg") || "{}") || {}; } catch { saved = {}; }
   const c = Object.assign({ tabs: defaultTabs(), act: "gA", mw: { L: 0, R: 0 }, mwLast: { L: DEF_MARGIN, R: DEF_MARGIN },
-    grow: true, hlAlpha: 0.45, qNum: false, links: true }, saved);
+    grow: true, hlAlpha: 0.45, qNum: false, links: true,
+    lang: (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en" }, saved);
   c.box = Object.assign({ stroke: "#E53935", sw: 1.5, fill: "#F7A8C4", hasFill: false, alpha: 0.35, tc: "#555555", fs: 10 }, c.box || {});
   c.arrow = Object.assign({ col: "#E53935", sw: 1.5 }, c.arrow || {});
   c.num = Object.assign({ col: "#2F7FC9", sz: 18 }, c.num || {});
@@ -61,6 +63,25 @@ function lighten(hex, k = 0.84) {
 }
 function msg(t) { $("msg").textContent = t; }
 
+// ------------------------------------------------------------------ Sprache (DE/EN)
+function T(key, ...args) {
+  const v = DICT[cfg.lang]?.[key] ?? DICT.de[key] ?? key;
+  return typeof v === "function" ? v(...args) : v;
+}
+// Vorgabe-Tabs zeigen ihren Namen in der aktuellen Sprache, solange niemand sie umbenannt hat
+function tabName(t) {
+  if (t && ["gA", "gB", "gC", "gD", "fragen"].includes(t.id) && [DICT.de[t.id], DICT.en[t.id]].includes(t.name)) return T(t.id);
+  return t?.name ?? "";
+}
+function applyI18n() {
+  document.documentElement.lang = cfg.lang;
+  document.querySelectorAll("[data-i18n]").forEach((e) => { e.innerHTML = T(e.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-title]").forEach((e) => { e.title = T(e.dataset.i18nTitle); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((e) => e.setAttribute("aria-label", T(e.dataset.i18nAria)));
+  $("bLang").innerHTML = cfg.lang === "de" ? "<b>DE</b>/EN" : "DE/<b>EN</b>";
+  if (!S.pdf) document.title = `Meo.Notiz – ${T("tagline")}`;
+}
+
 // ------------------------------------------------------------------ Speichern
 let saveTimer = 0;
 function persist() {
@@ -71,7 +92,7 @@ function persist() {
       localStorage.setItem("meonote:doc:" + S.hash, JSON.stringify({
         name: S.name, saved: new Date().toISOString(), items: S.items, numCur: S.numCur,
       }));
-    } catch (e) { msg("Speichern im Browser fehlgeschlagen: " + e.message); }
+    } catch (e) { msg(T("saveFail", e.message)); }
   }, 300);
   updatePrintInfo();
 }
@@ -81,7 +102,7 @@ function pushUndo() {
 }
 function undo() {
   const s = S.undo.pop();
-  if (!s) return msg("Keine Aktion zum Rückgängigmachen.");
+  if (!s) return msg(T("noUndo"));
   const d = JSON.parse(s);
   S.items = d.items; S.numCur = d.numCur; S.sel.clear();
   autoMargins(); redrawAll(); renderNums(); persist();
@@ -95,14 +116,14 @@ async function sha256(buf) {
 
 async function openFile(file) {
   if (!file) return;
-  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return msg("Bitte eine PDF-Datei wählen.");
+  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return msg(T("notPdf"));
   commitEdit();
-  msg("PDF wird geladen …");
+  msg(T("loading"));
   const buf = await file.arrayBuffer();
   try {
     S.hash = await sha256(buf);
     S.pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
-  } catch (e) { S.pdf = null; return msg("Die Datei konnte nicht geöffnet werden: " + e.message); }
+  } catch (e) { S.pdf = null; return msg(T("openFail", e.message)); }
   S.name = file.name; S.pages = [];
   for (let i = 1; i <= S.pdf.numPages; i++) {
     const vp = (await S.pdf.getPage(i)).getViewport({ scale: 1 });
@@ -116,8 +137,7 @@ async function openFile(file) {
   document.title = `${file.name} – Meo.Notiz`;
   fitWidth();
   renderNums(); updatePrintInfo();
-  msg(`Geöffnet: ${file.name} (${S.pages.length} Seiten)` +
-    (S.items.length ? ` · ${countNotes()} gespeicherte Notizen geladen` : ""));
+  msg(T("opened", file.name, S.pages.length) + (S.items.length ? T("restored", countNotes()) : ""));
 }
 const countNotes = () => S.items.filter((i) => i.k === "note").length;
 
@@ -176,7 +196,7 @@ async function renderPage(p) {
   if (!div) return;
   div.prepend(cv);
   const done = page.render({ canvasContext: cv.getContext("2d"), viewport: vp, transform: [dpr, 0, 0, dpr, 0, 0] }).promise
-    .catch((e) => { if (e?.name !== "RenderingCancelledException") msg("Seite " + (p + 1) + " konnte nicht gezeichnet werden."); });
+    .catch((e) => { if (e?.name !== "RenderingCancelledException") msg(T("renderFail", p + 1)); });
   const tl = document.createElement("div");
   tl.className = "textLayer";
   tl.style.left = cfg.mw.L * sc + "px";
@@ -267,7 +287,7 @@ function drawItems(p) {
       const c = colorOf(it);
       const e = document.createElement("div");
       e.className = "note" + (S.sel.has(it.id) ? " sel" : ""); e.dataset.id = it.id;
-      e.dataset.ph = (tabOf(it.tab)?.name || "Notiz") + " …";
+      e.dataset.ph = (tabName(tabOf(it.tab)) || T("note")) + " …";
       e.style.background = lighten(c); e.style.borderColor = lighten(c, 0.45); e.style.color = it.tc || shade(c);
       placeNote(e, it);
       renderRich(e, it.text);
@@ -471,7 +491,7 @@ function markSelection(shift) {
     last.anchors.push(anchor(last.side));
     S.items.push({ id: uid(), k: "hl", p, rects: lines, tab: tab.id, col: tab.color, note: last.id, quote });
     persist(); drawItems(p);
-    return msg("Zur letzten Notiz hinzugefügt.");
+    return msg(T("addedToLast"));
   }
   // Fragen-Tab: nächste Fragenummer ?-n (läuft über das ganze Dokument)
   const qn = tab.kind === "frage" ? Math.max(0, ...S.items.map((i) => i.qn || 0)) + 1 : 0;
@@ -481,7 +501,7 @@ function markSelection(shift) {
     const b = { id: uid(), k: "num", p, qn, tab: tab.id, col: tab.color, x: Math.min(lastLine[0] + lastLine[2] + 2, pg.w - 22), y: lastLine[1] - 9, quote };
     S.items.push(b, { id: uid(), k: "hl", p, rects: lines, tab: tab.id, col: tab.color, note: b.id, quote });
     persist(); drawItems(p);
-    return msg(`Frage markiert. Für eine Notiz dazu den Rand „${tab.side === "L" ? "links" : "rechts"}“ öffnen.`);
+    return msg(T("qMarked", tab.side));
   }
   const rebuilt = ensureMargin(tab.side);
   // Die Notiz übernimmt den markierten Text; bei Fragen beginnt sie mit ? bzw. ?-n
@@ -491,7 +511,7 @@ function markSelection(shift) {
   S.items.push(n, { id: uid(), k: "hl", p, rects: lines, tab: tab.id, col: tab.color, note: n.id, quote });
   persist();
   drawItems(p);
-  if (rebuilt) msg(`${tab.side === "L" ? "Linker" : "Rechter"} Rand wurde geöffnet.`);
+  if (rebuilt) msg(T("marginOpened", tab.side));
   startEdit(n.id);
 }
 
@@ -658,7 +678,7 @@ function tryMerge(a) {
     return ox > Math.min(ra.width, rb.width) * 0.3 && oy > Math.min(ra.height, rb.height) * 0.3;
   });
   if (!b) return;
-  if (!confirm("Diese zwei Notizen zu einer zusammenführen?")) { unstack([a.p]); persist(); return; }
+  if (!confirm(T("confirmMerge"))) { unstack([a.p]); persist(); return; }
   const [top, bot] = a.y <= b.y ? [a, b] : [b, a];
   top.text = [top.text, bot.text].filter((t) => t && t.trim()).join("\n----------\n");
   top.anchors = [...(top.anchors || []), ...(bot.anchors || [])];
@@ -666,7 +686,7 @@ function tryMerge(a) {
   S.items = S.items.filter((i) => i !== bot);
   S.sel.clear(); S.sel.add(top.id);
   drawItems(top.p); unstack([top.p]); refreshSel(); persist();
-  msg("Notizen zusammengeführt.");
+  msg(T("merged"));
 }
 
 viewer.addEventListener("dblclick", (e) => {
@@ -728,7 +748,7 @@ viewer.addEventListener("scroll", () => {
   const mid = viewer.scrollTop + viewer.clientHeight / 2;
   let p = 0;
   for (const d of viewer.children) if (d.offsetTop <= mid) p = +d.dataset.p;
-  $("pageInfo").textContent = `📄 Seite ${p + 1} / ${S.pages.length}   🔍 ${Math.round(S.scale / 1.3333 * 100)} %`;
+  $("pageInfo").textContent = T("page", p + 1, S.pages.length, Math.round(S.scale / 1.3333 * 100));
 });
 
 // ------------------------------------------------------------------ Auswahl & Seitenleiste
@@ -739,8 +759,8 @@ function refreshSel() {
 function selNotes() { return S.items.filter((i) => i.k === "note" && S.sel.has(i.id)); }
 function updateSide() {
   const ns = selNotes(), all = countNotes();
-  $("selInfo").textContent = !ns.length ? "Notiz anklicken oder Strg+A für alle Notizen."
-    : ns.length === all && all > 1 ? `Alle ${all} Notizen ausgewählt.` : `${ns.length} Notiz(en) ausgewählt.`;
+  $("selInfo").textContent = !ns.length ? T("selNone")
+    : ns.length === all && all > 1 ? T("selAll", all) : T("selSome", ns.length);
   $("fs").value = ns.length ? ns[0].fs : lastFontSize();
   $("fw").value = ns.length ? ns[0].w : "";
   $("grow").checked = cfg.grow;
@@ -763,7 +783,7 @@ $("grow").addEventListener("change", () => { cfg.grow = $("grow").checked; saveC
 function updateBoxPanel() { renderPalette(); }
 
 function deleteSel() {
-  if (!S.sel.size) return msg("Nichts ausgewählt.");
+  if (!S.sel.size) return msg(T("nothingSel"));
   pushUndo();
   const ids = new Set(S.sel);
   S.items = S.items.filter((i) => !ids.has(i.id) && !(i.k === "hl" && ids.has(i.note)));
@@ -776,13 +796,13 @@ function renderNums() {
   const start = Math.floor((S.numCur - 1) / 3) * 3 + 1;
   for (let k = start; k < start + 3; k++) {
     const b = document.createElement("button");
-    b.textContent = k; b.title = `Nummer ${k} setzen`;
+    b.textContent = k; b.title = T("numSet", k);
     if (S.tool === "num" && k === S.numCur) b.classList.add("on");
     b.onclick = () => { S.numCur = k; setTool("num"); };
     box.appendChild(b);
   }
   const r = document.createElement("button");
-  r.className = "reset"; r.textContent = "↺ 1"; r.title = "Wieder bei 1 beginnen";
+  r.className = "reset"; r.textContent = "↺ 1"; r.title = T("numReset");
   r.onclick = () => { S.numCur = 1; persist(); renderNums(); };
   box.appendChild(r);
 }
@@ -794,7 +814,7 @@ function renderTabs() {
     for (const t of cfg.tabs.filter((t) => t.side === side)) {
       const b = document.createElement("span");
       b.className = "tab" + (t.id === cfg.act ? " act" : "");
-      b.textContent = t.name; b.title = "Klicken: aktiv · Doppelklick: umbenennen · Rechtsklick: Optionen";
+      b.textContent = tabName(t); b.title = T("tab_t");
       b.style.background = lighten(t.color); b.style.borderColor = lighten(t.color, 0.4); b.style.color = shade(t.color);
       b.onclick = () => { cfg.act = t.id; saveCfg(); setTool("mark"); renderTabs(); };
       b.ondblclick = () => renameTab(t);
@@ -805,7 +825,7 @@ function renderTabs() {
   renderPalette();
 }
 function renameTab(t) {
-  const n = prompt("Name des Tabs", t.name);
+  const n = prompt(T("tabName"), tabName(t));
   if (n && n.trim()) { t.name = n.trim().slice(0, 30); saveCfg(); renderTabs(); redrawAll(); }
 }
 function pickColor(t) {
@@ -816,13 +836,13 @@ function pickColor(t) {
 function tabMenu(t, x, y) {
   const other = t.side === "L" ? "R" : "L";
   showMenu(x, y, [
-    ["✏️ Umbenennen", () => renameTab(t)],
-    ["🎨 Farbe ändern", () => pickColor(t)],
-    [other === "R" ? "➡️ In den rechten Rand" : "⬅️ In den linken Rand", () => { t.side = other; saveCfg(); renderTabs(); }],
-    ["🗑️ Tab löschen", () => {
-      if (t.fixed) return msg("Der Tab „Fragen“ ist fest und kann nicht gelöscht werden.");
-      if (cfg.tabs.length < 2) return msg("Mindestens ein Tab bleibt erhalten.");
-      if (!confirm(`Tab „${t.name}“ löschen? Vorhandene Notizen bleiben erhalten.`)) return;
+    [T("m_rename"), () => renameTab(t)],
+    [T("m_color"), () => pickColor(t)],
+    [other === "R" ? T("m_toR") : T("m_toL"), () => { t.side = other; saveCfg(); renderTabs(); }],
+    [T("m_delTab"), () => {
+      if (t.fixed) return msg(T("fixedTab"));
+      if (cfg.tabs.length < 2) return msg(T("minOneTab"));
+      if (!confirm(T("confirmDelTab", tabName(t)))) return;
       cfg.tabs = cfg.tabs.filter((q) => q !== t);
       if (cfg.act === t.id) cfg.act = cfg.tabs[0].id;
       saveCfg(); renderTabs();
@@ -830,7 +850,7 @@ function tabMenu(t, x, y) {
   ]);
 }
 document.querySelectorAll(".addtab").forEach((b) => b.onclick = () => {
-  const n = prompt("Name des neuen Tabs");
+  const n = prompt(T("newTab"));
   if (!n || !n.trim()) return;
   const used = new Set(cfg.tabs.map((t) => t.color));
   const t = { id: uid(), side: b.dataset.side, name: n.trim().slice(0, 30), color: PALETTE.find((c) => !used.has(c)) || PALETTE[cfg.tabs.length % PALETTE.length] };
@@ -854,10 +874,10 @@ viewer.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   if (!S.sel.has(el.dataset.id)) { S.sel.clear(); S.sel.add(el.dataset.id); refreshSel(); }
   const it = S.items.find((i) => i.id === el.dataset.id);
-  const entries = [["🗑️ Löschen", deleteSel]];
+  const entries = [[T("m_delete"), deleteSel]];
   if (it.k === "note") {
-    entries.unshift(["✏️ Text bearbeiten", () => startEdit(it.id)]);
-    for (const t of cfg.tabs) if (t.id !== it.tab) entries.push([`↪ Zu „${t.name}“`, () => {
+    entries.unshift([T("m_edit"), () => startEdit(it.id)]);
+    for (const t of cfg.tabs) if (t.id !== it.tab) entries.push([T("m_moveTo", tabName(t)), () => {
       pushUndo(); it.tab = t.id; it.col = t.color;
       S.items.forEach((h) => { if (h.k === "hl" && h.note === it.id) { h.tab = t.id; h.col = t.color; } });
       if (it.side !== "P" && it.side !== t.side) { it.side = t.side; it.xr = 10; ensureMargin(t.side); }
@@ -927,30 +947,29 @@ function updatePrintInfo() {
   const el = $("printInfo");
   const notes = S.items.filter((i) => i.k === "note");
   el.classList.remove("warn");
-  if (!S.pdf || !notes.length) { el.textContent = "Noch keine Notizen."; return; }
+  if (!S.pdf || !notes.length) { el.textContent = T("noNotes"); return; }
   const min = Math.min(...notes.map((n) => n.fs * printFactor(n.p)));
-  el.textContent = `Kleinste Notizschrift im Druck: ${min.toFixed(1)} pt` +
-    (min < 8 ? ". Zu klein: Schrift vergrößern oder Ränder schmaler machen." : ". Gut lesbar.");
+  el.textContent = T("printMin", min.toFixed(1)) + (min < 8 ? T("printSmall") : T("printOk"));
   if (min < 8) el.classList.add("warn");
 }
 async function doPrint() {
-  if (!S.pdf) return msg("Zuerst eine PDF öffnen.");
+  if (!S.pdf) return msg(T("pdfFirst"));
   commitEdit();
-  msg("Seiten werden für den Druck vorbereitet …");
+  msg(T("printPrep"));
   await renderAllPages();
   // 1 CSS-px = 0,75 pt beim Drucken
   viewer.querySelectorAll(".page").forEach((d) => {
     const p = +d.dataset.p;
     d.style.setProperty("--print-zoom", (printFactor(p) / 0.75 / S.scale).toFixed(4));
   });
-  msg("Druckdialog geöffnet. Tipp: „Als PDF speichern“ erzeugt eine PDF mit Notizen.");
+  msg(T("printOpen"));
   window.print();
 }
 $("bPrint").onclick = doPrint;
 
 // ------------------------------------------------------------------ Export / Import
 function exportNotes() {
-  if (!S.pdf) return msg("Zuerst eine PDF öffnen.");
+  if (!S.pdf) return msg(T("pdfFirst"));
   commitEdit();
   const data = { app: "Meo.Notiz", version: 1, doc: { name: S.name, sha256: S.hash, pages: S.pages.length },
     tabs: cfg.tabs, numCur: S.numCur, items: S.items };
@@ -958,22 +977,22 @@ function exportNotes() {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
   a.download = S.name.replace(/\.pdf$/i, "") + ".meonote.json";
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  msg("Notizen als Datei gesichert.");
+  msg(T("exported"));
 }
 async function importNotes(file) {
   if (!file) return;
-  if (!S.pdf) return msg("Zuerst die passende PDF öffnen, dann die Notizen laden.");
+  if (!S.pdf) return msg(T("importFirst"));
   let d;
-  try { d = JSON.parse(await file.text()); } catch { return msg("Die Datei ist keine gültige Notizdatei."); }
-  if (!Array.isArray(d.items)) return msg("Die Datei ist keine gültige Notizdatei.");
+  try { d = JSON.parse(await file.text()); } catch { return msg(T("badFile")); }
+  if (!Array.isArray(d.items)) return msg(T("badFile"));
   if (d.doc?.sha256 && d.doc.sha256 !== S.hash &&
-      !confirm(`Diese Notizen gehören zu „${d.doc.name}“, nicht zur geöffneten PDF. Trotzdem laden? Positionen können abweichen.`)) return;
+      !confirm(T("otherDoc", d.doc.name))) return;
   pushUndo();
   for (const t of d.tabs || []) if (!tabOf(t.id)) cfg.tabs.push(t);
   saveCfg(); renderTabs();
   S.items = d.items.filter((i) => i.p < S.pages.length); S.numCur = d.numCur || 1;
   persist(); redrawAll(); renderNums();
-  msg(`${countNotes()} Notizen geladen.`);
+  msg(T("imported", countNotes()));
 }
 $("bExport").onclick = exportNotes;
 $("bImport").onclick = () => $("fileJson").click();
@@ -1017,7 +1036,7 @@ document.addEventListener("keydown", (e) => {
 // Sind Objekte ausgewählt, gilt sie für diese, sonst als Vorgabe für das aktive Werkzeug.
 const STY_KEYS = ["stroke", "sw", "fill", "hasFill", "alpha", "tc", "fs"];
 const SUPPORT = { note: ["stroke", "alpha", "tc"], box: STY_KEYS, arrow: ["stroke", "sw", "alpha"], num: ["stroke", "fs"] };
-const KIND_LABEL = { note: "🖍️ Markieren", box: "▭ Rahmen", arrow: "➜ Pfeil", num: "🔢 Nummer" };
+
 function styleTarget() {
   const sel = S.items.filter((i) => S.sel.has(i.id) && ["note", "box", "arrow"].includes(i.k) || (S.sel.has(i.id) && i.k === "num" && !i.qn));
   if (sel.length) return { kind: sel[0].k, sel: sel.filter((i) => i.k === sel[0].k) };
@@ -1055,7 +1074,7 @@ function applyStyle(k, v, live = false) {
 function renderPalette() {
   if (!$("styFor")) return;
   const t = styleTarget(), it = t.sel?.[0] || null, sup = SUPPORT[t.kind];
-  $("styFor").textContent = KIND_LABEL[t.kind] + (t.sel ? ` (${t.sel.length} ausgewählt)` : t.kind === "note" ? ` · ${activeTab().name}` : "");
+  $("styFor").textContent = T("k_" + t.kind) + (t.sel ? " " + T("nSel", t.sel.length) : t.kind === "note" ? ` · ${tabName(activeTab())}` : "");
   document.querySelectorAll("#fsStyle [data-k]").forEach((row) => row.classList.toggle("off", !sup.includes(row.dataset.k)));
   for (const k of ["stroke", "fill", "tc"]) $("c_" + k).style.background = styGet(t.kind, it, k) || "#ffffff";
   $("sSw").value = styGet(t.kind, it, "sw") ?? "";
@@ -1071,7 +1090,7 @@ function openPop(k, btn) {
     b.onclick = () => { pop.hidden = true; applyStyle(k, c); };
     pop.appendChild(b);
   }
-  const own = document.createElement("button"); own.className = "own"; own.textContent = "🎨 Eigene Farbe";
+  const own = document.createElement("button"); own.className = "own"; own.textContent = T("ownColor");
   own.onclick = () => {
     pop.hidden = true;
     const cp = $("colorPick"), t = styleTarget();
@@ -1101,6 +1120,15 @@ $("links").checked = cfg.links;
 $("links").addEventListener("change", (e) => { cfg.links = e.target.checked; saveCfg(); redrawAll(); });$("qNum").checked = cfg.qNum;
 $("qNum").addEventListener("change", (e) => { cfg.qNum = e.target.checked; saveCfg(); redrawAll(); });
 
+// Sprachumschalter
+function setLang(l) {
+  cfg.lang = l; saveCfg(); applyI18n();
+  renderTabs(); renderNums(); updateSide(); updatePrintInfo(); renderPalette();
+  if (S.pdf) { redrawAll(); viewer.dispatchEvent(new Event("scroll")); }
+}
+$("bLang").onclick = () => setLang(cfg.lang === "de" ? "en" : "de");
+applyI18n();
 S.ready = true;
+updatePrintInfo();
 syncMarginInputs(); renderTabs(); renderNums(); setTool("mark"); updateSide(); updateBoxPanel(); renderPalette();
 window.addEventListener("resize", () => { if (S.pdf) viewer.dispatchEvent(new Event("scroll")); });
