@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meo.Notiz – PDF-Notizen</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar1" class="bar">
+  <button id="bOpen" title="PDF öffnen (Strg+O)">📂 PDF öffnen</button>
+  <button id="bExport" title="Notizen als Datei sichern (Strg+S)">💾 Notizen sichern</button>
+  <button id="bImport" title="Gesicherte Notizen laden">📥 Notizen laden</button>
+  <button id="bPrint" title="Drucken oder als PDF speichern (Strg+P)">🖨️ Drucken</button>
+  <span class="sep"></span>
+  <button class="tool" data-tool="select" title="Notizen auswählen und verschieben (V)">🖱️ Auswählen</button>
+  <button class="tool" data-tool="mark" title="Text markieren: Notiz landet im Rand des aktiven Tabs (H)">🖍️ Markieren</button>
+  <button class="tool" data-tool="text" title="Freie Notiz an beliebiger Stelle (T)">📝 Textfeld</button>
+  <span class="sep"></span>
+  <button id="bUndo" class="icon" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+  <button id="bDelete" title="Auswahl löschen (Entf)">🗑️ Löschen</button>
+  <div class="brand">
+    <img src="img/logo.png" alt="" width="40" height="33">
+    <div><b>Meo.Notiz</b><span>PDF-Notizen</span></div>
+  </div>
+</header>
+
+<nav id="bar2" class="bar">
+  <div class="tabrow" id="rowL">
+    <span class="sidelabel">Linker Rand</span>
+    <div class="tabs" id="tabsL"></div>
+    <button class="addtab" data-side="L" title="Neuen Tab im linken Rand anlegen">+ Tab</button>
+    <label class="mw" title="Breite des linken Rands">↔ <input type="number" id="mwL" min="0" max="600" step="20"> pt</label>
+  </div>
+  <div class="tabrow right" id="rowR">
+    <label class="mw" title="Breite des rechten Rands">↔ <input type="number" id="mwR" min="0" max="600" step="20"> pt</label>
+    <button class="addtab" data-side="R" title="Neuen Tab im rechten Rand anlegen">+ Tab</button>
+    <div class="tabs" id="tabsR"></div>
+    <span class="sidelabel">Rechter Rand</span>
+  </div>
+</nav>
+
+<main>
+  <section id="frame">
+    <div id="viewer" tabindex="0"></div>
+    <div id="welcome">
+      <p class="warn" id="fileWarn" hidden>Diese Seite wurde direkt als Datei geöffnet. So kann der Browser die PDF-Bibliothek nicht laden.<br>Bitte über „Meo Note Web starten.bat“ oder über die Web-Adresse öffnen.</p>
+      <p class="big">PDF hier ablegen 🐾</p>
+      <p>oder oben auf „📂 PDF öffnen“ klicken</p>
+      <p class="small">Die PDF bleibt auf diesem Computer. Gespeichert werden nur deine Notizen, hier im Browser.</p>
+    </div>
+  </section>
+
+  <aside id="side">
+    <fieldset>
+      <legend>🎨 Darstellung</legend>
+      <p class="hint" id="selInfo">Notiz anklicken oder Strg+A für alle Notizen.</p>
+      <label class="row">Schriftgröße <span><input type="number" id="fs" min="6" max="40" step="0.5"> pt</span></label>
+      <label class="row">Breite <span><input type="number" id="fw" min="40" max="600" step="10"> pt</span></label>
+      <label class="check"><input type="checkbox" id="grow" checked> Schrift wächst mit der Notiz</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>🔢 Nummern</legend>
+      <div class="nums" id="nums"></div>
+      <p class="hint">Zahl wählen, dann auf die Seite klicken. Die Zählung läuft über alle Seiten weiter.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>🖨️ Druck A4</legend>
+      <p class="hint" id="printInfo">Noch keine Notizen.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>🔍 Zoom</legend>
+      <div class="zoom"><button id="zOut" aria-label="Verkleinern">−</button><button id="zIn" aria-label="Vergrößern">+</button><button id="zFit">↔ Seitenbreite</button></div>
+    </fieldset>
+
+    <div class="tips">
+      <b>💡 Tipps</b><br>
+      • Tab wählen, Text markieren: die Notiz erscheint im Rand dieses Tabs<br>
+      • Doppelklick auf eine Notiz: bearbeiten<br>
+      • Im Notizfeld: **Text** für Fettschrift<br>
+      • Blauen Eckgriff ziehen: Größe ändern<br>
+      • Doppelklick auf einen Tab: umbenennen, Rechtsklick: weitere Optionen<br>
+      • Strg+A: alle Notizen · Entf: löschen · Strg+Z: rückgängig<br>
+      • Strg + Mausrad: zoomen
+    </div>
+    <p class="legal"><a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="datenschutz.html#impressum" target="_blank">Impressum</a></p>
+  </aside>
+</main>
+
+<footer id="status"><span id="msg">Eine PDF öffnen, um mit den Notizen zu beginnen.</span><span id="pageInfo"></span></footer>
+
+<div id="menu" class="menu" hidden></div>
+<input type="file" id="filePdf" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="color" id="colorPick" hidden>
+
+<script>
+  // Bei file:// blockiert der Browser JavaScript-Module: deutlich darauf hinweisen statt still nichts zu tun
+  if (location.protocol === "file:") {
+    document.getElementById("fileWarn").hidden = false;
+    for (const b of document.querySelectorAll("#bar1 button")) b.disabled = true;
+  }
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
