@@ -108,7 +108,6 @@ body.t-text .page, body.armed .page { cursor: crosshair; }
 .menu button:hover { background: #EFE8FF; }
 
 /* Druck: jede Seite samt Rändern auf A4 quer */
-@page { size: A4 landscape; margin: 8mm; }
 @media print {
   body { display: block; overflow: visible; background: #fff; height: auto; }
   .bar, #side, #status, #welcome, .menu { display: none !important; }
@@ -240,3 +239,29 @@ body .ctx-tabs { visibility: visible; }
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media print { #toast { display: none; } }
+
+/* Druckdialog mit Vorschau */
+.modal { position: fixed; inset: 0; z-index: 70; background: rgba(58,46,92,.35); display: flex; align-items: center; justify-content: center; }
+.modal[hidden] { display: none; }
+.dlg { background: #fff; border-radius: 18px; padding: 18px 22px; box-shadow: 0 12px 40px rgba(58,46,92,.3); max-width: 96vw; max-height: 94vh; overflow: auto; }
+.dlg h3 { margin: 0 0 12px; color: #7A68B8; }
+.dlgBody { display: flex; gap: 22px; align-items: flex-start; }
+.pvCol { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pvWrap { width: 380px; height: 380px; display: flex; align-items: center; justify-content: center; background: #F3EEFF; border-radius: 12px; }
+.pvSheet { position: relative; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.18); overflow: hidden; }
+.pvSheet .page { position: absolute; margin: 0 !important; box-shadow: none !important; transform-origin: 0 0; pointer-events: none; }
+.pvSheet .page .marg { background: none; border: 0; }
+.pvSheet .grip, .pvSheet .ah { display: none !important; }
+.pvSheet .sel { outline: none !important; }
+.pvNav { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.optCol { display: flex; flex-direction: column; gap: 10px; min-width: 250px; }
+.optCol fieldset { border: 1.5px dashed #D9CCFF; border-radius: 12px; padding: 6px 12px 10px; margin: 0; }
+.optCol legend { color: #7A68B8; font-weight: 700; font-size: 13px; }
+.optCol label { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 14px; }
+.dlgFoot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.dlgFoot .primary { background: #9C84E8; color: #fff; border-color: #9C84E8; font-weight: 700; }
+#printInfo.warn { color: #C0392B; }
+@media print { .modal { display: none !important; } }
+.fsRow { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.fsRow b { min-width: 60px; text-align: center; font-size: 15px; }
+#pdFs { max-width: 260px; }

@@ -87,6 +87,7 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n]").forEach((e) => { e.innerHTML = T(e.dataset.i18n); });
   document.querySelectorAll("[data-i18n-title]").forEach((e) => { e.title = T(e.dataset.i18nTitle); });
   document.querySelectorAll("[data-i18n-aria]").forEach((e) => e.setAttribute("aria-label", T(e.dataset.i18nAria)));
+  document.querySelectorAll("[data-i18n-ph]").forEach((e) => { e.placeholder = T(e.dataset.i18nPh); });
   $("bLang").innerHTML = cfg.lang === "de" ? "<b>DE</b>/EN" : "DE/<b>EN</b>";
   if (!S.pdf) document.title = `Meo.Notiz – ${T("tagline")}`;
 }
@@ -188,7 +189,13 @@ function renderVisible() {
   }, 40);
 }
 
-async function renderPage(p) {
+// Laufende Zeichnungen merken, damit Vorschau und Druck auf fertige Seiten warten
+const renderJobs = new Map();
+function renderPage(p) {
+  if (S.rendered.has(p)) return renderJobs.get(p) || Promise.resolve();
+  const job = renderPageNow(p); renderJobs.set(p, job); return job;
+}
+async function renderPageNow(p) {
   if (S.rendered.has(p)) return;
   S.rendered.add(p);
   const gen = S.gen, sc = S.scale;
@@ -999,15 +1006,64 @@ document.querySelectorAll(".tool").forEach((b) => b.onclick = () => setTool(b.da
 // Jede Seite samt Rändern wird auf A4 quer eingepasst (281 × 194 mm bedruckbar).
 const A4 = { w: 281 * 72 / 25.4, h: 194 * 72 / 25.4 };
 function printFactor(p) { return Math.min(A4.w / pageW(p), A4.h / S.pages[p].h); }
+const marginNotes = () => S.items.filter((i) => i.k === "note" && i.side !== "P");
 function updatePrintInfo() {
-  const el = $("printInfo");
-  const notes = S.items.filter((i) => i.k === "note");
+  const el = $("printInfo"); if (!el) return;
+  const notes = marginNotes();
   el.classList.remove("warn");
-  if (!S.pdf || !notes.length) { el.textContent = T("noNotes"); return; }
+  if (!S.pdf || !notes.length) { el.textContent = T("noNotes"); $("pFsVal").textContent = ""; return; }
   const min = Math.min(...notes.map((n) => n.fs * printFactor(n.p)));
   el.textContent = T("printMin", min.toFixed(1)) + (min < 8 ? T("printSmall") : T("printOk"));
   if (min < 8) el.classList.add("warn");
+  $("pFsVal").textContent = min.toFixed(1) + " pt";
 }
+
+// Druckdialog: Vorschau eines Blatts + Schriftgröße der Randnotizen
+const PV = { p: 0 };
+function openPrintDialog() {
+  if (!S.pdf) return toast(T("pdfFirst"));
+  commitEdit();
+  if (!marginNotes().length) return doPrint();          // ohne Randnotizen gibt es nichts einzustellen
+  const mid = viewer.scrollTop + viewer.clientHeight / 2;
+  PV.p = 0; for (const d of viewer.children) if (d.offsetTop <= mid) PV.p = +d.dataset.p;
+  // lieber eine Seite mit Randnotizen zeigen
+  if (!marginNotes().some((n) => n.p === PV.p)) PV.p = marginNotes()[0].p;
+  $("printDlg").hidden = false;
+  updatePrintInfo(); drawPreview();
+}
+async function drawPreview() {
+  const p = PV.p, sheet = $("pvSheet");
+  $("pvInfo").textContent = T("pd_sheet", p + 1, S.pages.length);
+  await renderPage(p);
+  const src = viewer.querySelector(`.page[data-p="${p}"]`); if (!src) return;
+  // A4 quer, 8 mm Rand (wie @page)
+  const W = 360, H = W * 210 / 297, pxPerPt = W / (297 * 72 / 25.4), m = 8 * 72 / 25.4 * pxPerPt;
+  sheet.style.width = W + "px"; sheet.style.height = H + "px"; sheet.textContent = "";
+  const clone = src.cloneNode(true);
+  clone.querySelector(".textLayer")?.remove();
+  const cvs = src.querySelectorAll("canvas"), cc = clone.querySelectorAll("canvas");
+  cc.forEach((c, k) => { try { c.getContext("2d").drawImage(cvs[k], 0, 0); } catch {} });
+  const s = printFactor(p) * pxPerPt / S.scale;
+  const w = pageW(p) * S.scale * s;
+  clone.style.transform = `scale(${s})`;
+  clone.style.left = Math.max(m, (W - w) / 2) + "px"; clone.style.top = m + "px";
+  sheet.appendChild(clone);
+}
+function closePrintDialog() { $("printDlg").hidden = true; $("pvSheet").textContent = ""; }
+function scaleMarginNotes(d) {
+  pushUndo();
+  for (const n of marginNotes()) n.fs = Math.max(5, Math.min(60, n.fs + d));
+  persist(); redrawAll(); unstack([...new Set(marginNotes().map((n) => n.p))]);
+  updatePrintInfo(); updateSide(); drawPreview();
+}
+$("pFsDown").onclick = () => scaleMarginNotes(-1);
+$("pFsUp").onclick = () => scaleMarginNotes(1);
+$("pvPrev").onclick = () => { if (PV.p > 0) { PV.p--; drawPreview(); } };
+$("pvNext").onclick = () => { if (PV.p < S.pages.length - 1) { PV.p++; drawPreview(); } };
+$("pCancel").onclick = closePrintDialog;
+$("pGo").onclick = () => { closePrintDialog(); doPrint(); };
+$("printDlg").addEventListener("pointerdown", (e) => { if (e.target.id === "printDlg") closePrintDialog(); });
+
 async function doPrint() {
   if (!S.pdf) return toast(T("pdfFirst"));
   commitEdit();
@@ -1021,7 +1077,7 @@ async function doPrint() {
   msg(T("printOpen"));
   window.print();
 }
-$("bPrint").onclick = doPrint;
+$("bPrint").onclick = openPrintDialog;
 
 // ------------------------------------------------------------------ Export / Import
 function exportNotes() {
@@ -1068,10 +1124,11 @@ document.addEventListener("keydown", (e) => {
   const typing = S.editing || /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === "Escape") {
+    if (!$("printDlg").hidden) { closePrintDialog(); return; }
     if (S.editing) { commitEdit(); return; }
     S.sel.clear(); S.armed = false; renderNums(); refreshSel(); $("menu").hidden = true; return;
   }
-  if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); doPrint(); return; }
+  if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); openPrintDialog(); return; }
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); exportNotes(); return; }
   if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); $("filePdf").click(); return; }
   if (typing) return;

@@ -100,11 +100,6 @@
     </fieldset>
 
     <fieldset>
-      <legend data-i18n="printA4">🖨️ Druck A4</legend>
-      <p class="hint" id="printInfo">Noch keine Notizen.</p>
-    </fieldset>
-
-    <fieldset>
       <legend data-i18n="zoom">🔍 Zoom</legend>
       <div class="zoom"><button id="zOut" data-i18n-aria="zOut" data-i18n-title="zOut">−</button><button id="zIn" data-i18n-aria="zIn" data-i18n-title="zIn">+</button><button id="zFit" data-i18n="zFit">↔ Seitenbreite</button></div>
     </fieldset>
@@ -121,6 +116,26 @@
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 <input type="color" id="colorPick" hidden>
 <div id="cpop" class="cpop" hidden></div>
+<div id="printDlg" class="modal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true">
+    <h3 data-i18n="pd_title">🖨️ Drucken</h3>
+    <div class="dlgBody">
+      <div class="pvCol">
+        <div class="pvWrap"><div id="pvSheet" class="pvSheet"></div></div>
+        <div class="pvNav"><button id="pvPrev" class="icon">◀</button><span id="pvInfo"></span><button id="pvNext" class="icon">▶</button></div>
+      </div>
+      <div class="optCol">
+        <fieldset id="pdFs"><legend data-i18n="pd_fs">Schriftgröße im Druck</legend>
+          <p class="hint" data-i18n="pd_fsHint">Gilt für die Notizen im linken und rechten Rand.</p>
+          <div class="fsRow"><button id="pFsDown" data-i18n-title="pd_fsDown">A−</button><b id="pFsVal"></b><button id="pFsUp" data-i18n-title="pd_fsUp">A+</button></div>
+          <p class="hint" id="printInfo"></p>
+        </fieldset>
+      </div>
+    </div>
+    <div class="dlgFoot"><button id="pCancel" data-i18n="pd_cancel">Abbrechen</button><button id="pGo" class="primary" data-i18n="pd_go">🖨️ Drucken</button></div>
+  </div>
+</div>
+<style id="pageSize">@page { size: A4 landscape; margin: 8mm; }</style>
 
 <script>
   // Bei file:// blockiert der Browser JavaScript-Module: deutlich darauf hinweisen statt still nichts zu tun
