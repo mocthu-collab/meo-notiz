@@ -45,12 +45,12 @@
   <div class="tabrow ctx-tabs" id="rowL">
     <label class="open" data-i18n-title="openL_t"><input type="checkbox" id="openL"> <span data-i18n="marginL">Linker Rand</span></label>
     <div class="tabs" id="tabsL"></div>
-    <button class="addtab" data-side="L" data-i18n-title="addL_t">+ Tab</button>
+    <button class="addtab" data-side="L" data-i18n="addTab" data-i18n-title="addL_t">+ Kategorie</button>
     <label class="mw" data-i18n-title="mwL_t">↔ <input type="number" id="mwL" min="0" max="600" step="20"> pt</label>
   </div>
   <div class="tabrow right ctx-tabs" id="rowR">
     <label class="mw" data-i18n-title="mwR_t">↔ <input type="number" id="mwR" min="0" max="600" step="20"> pt</label>
-    <button class="addtab" data-side="R" data-i18n-title="addR_t">+ Tab</button>
+    <button class="addtab" data-side="R" data-i18n="addTab" data-i18n-title="addR_t">+ Kategorie</button>
     <div class="tabs" id="tabsR"></div>
     <label class="open" data-i18n-title="openR_t"><span data-i18n="marginR">Rechter Rand</span> <input type="checkbox" id="openR"></label>
   </div>
@@ -71,12 +71,17 @@
     <fieldset id="fsStyle">
       <legend data-i18n="style">🎨 Stil</legend>
       <p class="hint"><span data-i18n="styleFor">Stil für:</span> <b id="styFor"></b></p>
-      <div class="row" data-k="stroke"><span data-i18n="stroke">Randfarbe / Linie</span><button class="cpill" id="c_stroke" data-i18n-title="pickColor"></button></div>
+      <div class="row" data-k="stroke"><span id="lStroke">Farbe</span><button class="cpill" id="c_stroke" data-i18n-title="pickColor"></button></div>
       <label class="row" data-k="sw"><span data-i18n="sw">Linienstärke</span> <span><input type="number" id="sSw" min="0.5" max="10" step="0.5"> pt</span></label>
       <div class="row" data-k="fill"><span data-i18n="fill">Füllfarbe</span><span><button class="cpill" id="c_fill" data-i18n-title="pickColor"></button> <label class="check"><input type="checkbox" id="sHasFill"> <span data-i18n="filled">gefüllt</span></label></span></div>
       <label class="row" data-k="alpha"><span data-i18n="alpha">Deckkraft</span> <input type="range" id="sAlpha" min="0.05" max="1" step="0.05"></label>
-      <div class="row" data-k="tc"><span data-i18n="tc">Textfarbe</span><button class="cpill" id="c_tc" data-i18n-title="pickColor"></button></div>
+      <label class="row" data-k="ff"><span data-i18n="font">Schrift</span> <select id="sFf"><option value="sans" data-i18n="f_sans">Klar</option><option value="serif" data-i18n="f_serif">Buch</option><option value="hand" data-i18n="f_hand">Handschrift</option></select></label>
       <label class="row" data-k="fs"><span data-i18n="fsz">Schriftgröße</span> <span><input type="number" id="sFs" min="5" max="60" step="0.5"> pt</span></label>
+      <div class="row" data-k="tc"><span data-i18n="tc">Textfarbe</span><button class="cpill" id="c_tc" data-i18n-title="pickColor"></button></div>
+      <div class="row" data-k="hs"><span data-i18n="a_start">Anfang</span><span class="seg ends" id="sHs"><button data-v="none" data-i18n-title="e_none">—</button><button data-v="tri" data-i18n-title="e_tri">◀</button><button data-v="open" data-i18n-title="e_open">❮</button><button data-v="dot" data-i18n-title="e_dot">●</button><button data-v="bar" data-i18n-title="e_bar">┃</button></span></div>
+      <div class="row" data-k="he"><span data-i18n="a_end">Ende</span><span class="seg ends" id="sHe"><button data-v="none" data-i18n-title="e_none">—</button><button data-v="tri" data-i18n-title="e_tri">▶</button><button data-v="open" data-i18n-title="e_open">❯</button><button data-v="dot" data-i18n-title="e_dot">●</button><button data-v="bar" data-i18n-title="e_bar">┃</button></span></div>
+      <div class="row" data-k="he"><span></span><button id="sSwap" class="small" data-i18n="swap" data-i18n-title="swap_t">⇄ Umkehren</button></div>
+      <div class="row" data-k="nst"><span data-i18n="nstyle">Darstellung</span><span class="seg" id="sNst"><button data-v="box" data-i18n-title="n_box"><i class="np np-box">1</i></button><button data-v="circle" data-i18n-title="n_circle"><i class="np np-circle">1</i></button><button data-v="plain" data-i18n-title="n_plain"><i class="np">1</i></button></span></div>
     </fieldset>
     <fieldset id="fsNote">
       <legend data-i18n="notes">🖍️ Markieren & Notizen</legend>

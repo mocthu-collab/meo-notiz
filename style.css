@@ -195,7 +195,7 @@ body .ctx-tabs { visibility: visible; }
 
 /* Sprachumschalter */
 #bLang { font-size: 12px; padding: 3px 10px; margin-right: 8px; white-space: nowrap; color: #A0A0A0; }
-#bLang b, .brand #bLang b { color: #2E9E5B; font-size: inherit; display: inline; line-height: inherit; }
+#bLang b, .brand #bLang b { color: #4A9BD8; font-size: inherit; display: inline; line-height: inherit; }
 
 /* Logo: rundes Bild, geschwungener Bogen unter dem Namen */
 .brand img.logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff;
@@ -214,3 +214,22 @@ body .ctx-tabs { visibility: visible; }
 /* Logo v3: rund + symmetrischer Bogen */
 .brand .logo-svg { width: 62px; height: 57px; display: block; overflow: visible; }
 .brand .logo-svg .arcText { font: 700 15px "Segoe Print", "Chalkboard SE", "Chalkboard", "Comic Sans MS", "Marker Felt", cursive; letter-spacing: .6px; }
+
+/* Stil-Tafel: nur passende Zeilen zeigen */
+#fsStyle .row.off { display: none; }
+#sFf { font: inherit; padding: 2px 6px; border-radius: 8px; border: 1.5px solid #E3DAFF; background: #fff; }
+.seg { display: inline-flex; gap: 4px; }
+.seg button { padding: 2px 9px; min-width: 32px; font-size: 14px; border-radius: 8px; }
+.seg button.on { background: #E3DAFF; border-color: #9C84E8; }
+.np { font: 700 11px Arial, sans-serif; font-style: normal; display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; color: #2F7FC9; }
+.np.np-box { border: 1.5px solid #2F7FC9; border-radius: 4px; }
+.np.np-circle { border: 1.5px solid #2F7FC9; border-radius: 50%; }
+.num.ns-circle { border-radius: 50%; }
+.num.ns-plain { border-color: transparent !important; background: transparent; }
+
+/* Pfeil-Enden wie in Zeichenprogrammen */
+.seg.ends button { min-width: 26px; padding: 2px 5px; font-size: 12px; color: #E53935; }
+.seg.ends button[data-v="none"] { color: #888; }
+#sSwap { font-size: 12px; padding: 2px 10px; }
+.arrow .ah { display: none; fill: #fff; stroke: #378ADD; stroke-width: 2; }
+.arrow.sel .ah { display: inline; pointer-events: all; cursor: crosshair; }
