@@ -1019,15 +1019,21 @@ function updatePrintInfo() {
 }
 
 // Druckdialog: Vorschau eines Blatts + Schriftgröße der Randnotizen
-const PV = { p: 0 };
-function openPrintDialog() {
+const PV = { p: 0, final: false };
+function openPrintDialog(final = false) {
   if (!S.pdf) return toast(T("pdfFirst"));
   commitEdit();
-  if (!marginNotes().length) return doPrint();          // ohne Randnotizen gibt es nichts einzustellen
+  PV.final = final === true;
+  // Titel und Knopf: Drucken oder „Als PDF fertigstellen“
+  document.querySelector("#printDlg h3").textContent = T(PV.final ? "finalTitle" : "pd_title");
+  $("pGo").textContent = T(PV.final ? "finalGo" : "pd_go");
+  $("pdFinalHint").hidden = !PV.final;
+  if (!marginNotes().length && !PV.final) return doPrint();   // ohne Randnotizen gibt es nichts einzustellen
+  if (!marginNotes().length) { $("pdFs").hidden = true; } else $("pdFs").hidden = false;
   const mid = viewer.scrollTop + viewer.clientHeight / 2;
   PV.p = 0; for (const d of viewer.children) if (d.offsetTop <= mid) PV.p = +d.dataset.p;
   // lieber eine Seite mit Randnotizen zeigen
-  if (!marginNotes().some((n) => n.p === PV.p)) PV.p = marginNotes()[0].p;
+  if (marginNotes().length && !marginNotes().some((n) => n.p === PV.p)) PV.p = marginNotes()[0].p;
   $("printDlg").hidden = false;
   updatePrintInfo(); drawPreview();
 }
@@ -1077,7 +1083,61 @@ async function doPrint() {
   msg(T("printOpen"));
   window.print();
 }
-$("bPrint").onclick = openPrintDialog;
+$("bPrint").onclick = () => openPrintDialog(false);
+$("bFinal").onclick = () => openPrintDialog(true);
+
+// ------------------------------------------------------------------ Zusammenfassung
+// Alle Notizen auf einer Seite, nach Kategorien (Tabs) in deren Farbe geordnet
+function openSummary() {
+  if (!S.pdf) return toast(T("pdfFirst"));
+  commitEdit();
+  const body = $("sumBody"); body.textContent = "";
+  const quotesOf = (id) => S.items.filter((h) => h.k === "hl" && h.note === id).map((h) => h.quote).filter(Boolean);
+  // Einträge: Notizen und reine Fragezeichen (ohne Notiz)
+  const entries = S.items.filter((i) => i.k === "note" || (i.k === "num" && i.qn));
+  if (!entries.length) { body.textContent = T("sumEmpty"); $("sumDlg").hidden = false; return; }
+  const order = cfg.tabs.map((t) => t.id);
+  const groups = new Map();
+  for (const it of entries) {
+    const key = order.includes(it.tab) ? it.tab : "_";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(it);
+  }
+  const keys = [...order.filter((k) => groups.has(k)), ...(groups.has("_") ? ["_"] : [])];
+  for (const key of keys) {
+    const tab = tabOf(key), col = tab?.color || "#9C84E8";
+    const list = groups.get(key).sort((a, b) => a.p - b.p || a.y - b.y);
+    const sec = document.createElement("section"); sec.className = "sumSec";
+    sec.style.setProperty("--c", col); sec.style.setProperty("--cl", lighten(col)); sec.style.setProperty("--cd", shade(col));
+    const h = document.createElement("h4");
+    h.innerHTML = `<span class="dot"></span>${esc(tab ? tabName(tab) : T("note"))} <small>${T("sumCount", list.length)}</small>`;
+    sec.appendChild(h);
+    for (const it of list) {
+      const row = document.createElement("button"); row.className = "sumItem"; row.type = "button";
+      const pg = document.createElement("span"); pg.className = "pg"; pg.textContent = T("sumPage", it.p + 1);
+      const box = document.createElement("div"); box.className = "txt";
+      const quotes = it.k === "note" ? quotesOf(it.id) : [it.quote].filter(Boolean);
+      const text = it.k === "note" ? (it.text || "").trim() : (it.qn ? `?-${it.qn}` : "");
+      for (const q of quotes) if (q !== text) { const qe = document.createElement("div"); qe.className = "q"; qe.textContent = cfg.lang === "de" ? "„" + q + "“" : "“" + q + "”"; box.appendChild(qe); }
+      if (text) { const te = document.createElement("div"); te.className = "t"; renderRich(te, text); box.appendChild(te); }
+      row.append(pg, box);
+      row.onclick = () => jumpTo(it);
+      sec.appendChild(row);
+    }
+    body.appendChild(sec);
+  }
+  $("sumDlg").hidden = false;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function jumpTo(it) {
+  $("sumDlg").hidden = true;
+  const d = viewer.querySelector(`.page[data-p="${it.p}"]`); if (!d) return;
+  viewer.scrollTo({ top: Math.max(0, d.offsetTop + it.y * S.scale - viewer.clientHeight / 3), behavior: "smooth" });
+  setTimeout(() => { S.sel.clear(); S.sel.add(it.id); refreshSel(); }, 350);
+}
+$("bSum").onclick = openSummary;
+$("sumClose").onclick = () => { $("sumDlg").hidden = true; };
+$("sumDlg").addEventListener("pointerdown", (e) => { if (e.target.id === "sumDlg") $("sumDlg").hidden = true; });
 
 // ------------------------------------------------------------------ Export / Import
 function exportNotes() {
@@ -1125,10 +1185,11 @@ document.addEventListener("keydown", (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === "Escape") {
     if (!$("printDlg").hidden) { closePrintDialog(); return; }
+    if (!$("sumDlg").hidden) { $("sumDlg").hidden = true; return; }
     if (S.editing) { commitEdit(); return; }
     S.sel.clear(); S.armed = false; renderNums(); refreshSel(); $("menu").hidden = true; return;
   }
-  if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); openPrintDialog(); return; }
+  if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); openPrintDialog(false); return; }
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); exportNotes(); return; }
   if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); $("filePdf").click(); return; }
   if (typing) return;

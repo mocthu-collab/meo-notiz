@@ -10,9 +10,11 @@
 <body>
 <header id="bar1" class="bar">
   <button id="bOpen" data-i18n="open" data-i18n-title="open_t">📂 PDF öffnen</button>
-  <button id="bExport" data-i18n="save" data-i18n-title="save_t">💾 Notizen sichern</button>
-  <button id="bImport" data-i18n="load" data-i18n-title="load_t">📥 Notizen laden</button>
+  <button id="bImport" data-i18n="load" data-i18n-title="load_t">✏️ Weiterbearbeiten</button>
+  <button id="bExport" data-i18n="save" data-i18n-title="save_t">💾 Speichern</button>
+  <button id="bFinal" data-i18n="final" data-i18n-title="final_t">📄 Als PDF fertigstellen</button>
   <button id="bPrint" data-i18n="print" data-i18n-title="print_t">🖨️ Drucken</button>
+  <button id="bSum" data-i18n="sum" data-i18n-title="sum_t">📋 Zusammenfassung</button>
   <span class="sep"></span>
   <button class="tool" data-tool="select" data-i18n="t_select" data-i18n-title="t_select_t">🖱️ Auswählen</button>
   <button class="tool" data-tool="mark" data-i18n="t_mark" data-i18n-title="t_mark_t">🖍️ Markieren</button>
@@ -132,7 +134,15 @@
         </fieldset>
       </div>
     </div>
+    <p class="hint finalHint" id="pdFinalHint" data-i18n="finalHint" hidden></p>
     <div class="dlgFoot"><button id="pCancel" data-i18n="pd_cancel">Abbrechen</button><button id="pGo" class="primary" data-i18n="pd_go">🖨️ Drucken</button></div>
+  </div>
+</div>
+<div id="sumDlg" class="modal" hidden>
+  <div class="dlg sumDlg" role="dialog" aria-modal="true">
+    <div class="sumHead"><h3 data-i18n="sumTitle">📋 Zusammenfassung</h3><button id="sumClose" class="icon" data-i18n-title="close">✕</button></div>
+    <p class="hint" data-i18n="sumHint"></p>
+    <div id="sumBody"></div>
   </div>
 </div>
 <style id="pageSize">@page { size: A4 landscape; margin: 8mm; }</style>
