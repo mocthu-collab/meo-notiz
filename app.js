@@ -6,7 +6,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 const DEF_MARGIN = 240;
-const PALETTE = ["#EC5F9A", "#7F5FD0", "#2E9E5B", "#2F7FC9", "#E07B39", "#C0392B", "#00897B", "#6D4C41"];
+const CFG_V = 3;
+// Pastell zuerst, dann einige kräftige Farben für Rahmen und Pfeile
+const PALETTE = ["#F7A8C4", "#FFC89A", "#FFE680", "#A8E0A8", "#9FD3F5", "#C9B6FF", "#F4A6A6", "#B5EAD7",
+  "#E53935", "#2F7FC9", "#2E9E5B", "#555555"];
 
 // ------------------------------------------------------------------ Zustand
 const S = {
@@ -16,28 +19,33 @@ const S = {
 };
 const cfg = loadCfg();
 
-// Allgemeine Vorgaben; jede Person richtet ihre eigenen Tabs ein.
-// Tab-Art "frage": bei geschlossenem Rand entsteht nur ein Symbol ?-1, ?-2 … neben der Markierung.
+// Allgemeine Vorgaben: Gruppen A–D benennt jede Person selbst; „Fragen“ ist fest.
+// Fragen-Tab: bei geschlossenem Rand entsteht nur ein ?-Symbol neben der Markierung.
 function defaultTabs() {
   return [
-    { id: "t1", side: "L", name: "Allgemein", color: "#E07B39" },
-    { id: "t3", side: "R", name: "Stichpunkte", color: "#2E9E5B" },
-    { id: "t4", side: "R", name: "Fragen", color: "#2F7FC9", kind: "frage" },
+    { id: "gA", side: "L", name: "Gruppe A", color: "#F7A8C4" },
+    { id: "gB", side: "L", name: "Gruppe B", color: "#9FD3F5" },
+    { id: "gC", side: "R", name: "Gruppe C", color: "#A8E0A8" },
+    { id: "gD", side: "R", name: "Gruppe D", color: "#FFC89A" },
+    { id: "fragen", side: "R", name: "Fragen", color: "#9FD3F5", kind: "frage", fixed: true },
   ];
 }
 function loadCfg() {
-  const d = { v: 2, tabs: defaultTabs(), act: "t1", mw: { L: DEF_MARGIN, R: 0 }, mwLast: { L: DEF_MARGIN, R: DEF_MARGIN }, grow: true };
-  let c;
-  try { c = Object.assign(d, JSON.parse(localStorage.getItem("meonote:cfg") || "{}")); } catch { c = d; }
-  c.box = Object.assign({ stroke: "#E53935", sw: 1.5, fill: "#FAD4EC", hasFill: false, alpha: 0.35, tc: "#555555", fs: 10 }, c.box || {});
-  if (c.v !== 2) {   // ältere Einstellungen: alte Vorgabe-Tabs durch die neuen ersetzen, eigene behalten
-    const oldDefault = ["Wörter", "Struktur", "Gedanken", "Fragen"];
-    const own = c.tabs.filter((t) => !(/^t[1-4]$/.test(t.id) && oldDefault.includes(t.name)));
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("meonote:cfg") || "{}") || {}; } catch { saved = {}; }
+  const c = Object.assign({ tabs: defaultTabs(), act: "gA", mw: { L: 0, R: 0 }, mwLast: { L: DEF_MARGIN, R: DEF_MARGIN },
+    grow: true, hlAlpha: 0.45, qNum: false, links: true }, saved);
+  c.box = Object.assign({ stroke: "#E53935", sw: 1.5, fill: "#F7A8C4", hasFill: false, alpha: 0.35, tc: "#555555", fs: 10 }, c.box || {});
+  c.arrow = Object.assign({ col: "#E53935", sw: 1.5 }, c.arrow || {});
+  if (saved.tabs && saved.v !== CFG_V) {
+    // ältere Einstellungen: frühere Vorgabe-Tabs durch die neuen ersetzen, selbst angelegte behalten
+    const oldDefault = ["Wörter", "Struktur", "Gedanken", "Fragen", "Allgemein", "Stichpunkte"];
+    const own = saved.tabs.filter((t) => !(/^t[1-4]$/.test(t.id) && oldDefault.includes(t.name)));
     c.tabs = [...defaultTabs(), ...own];
-    if (!c.tabs.some((t) => t.id === c.act)) c.act = "t1";
-    c.mwLast = c.mwLast || { L: DEF_MARGIN, R: DEF_MARGIN };
-    c.v = 2;
   }
+  if (!c.tabs.some((t) => t.kind === "frage")) c.tabs.push(defaultTabs()[4]);
+  if (!c.tabs.some((t) => t.id === c.act)) c.act = c.tabs[0].id;
+  c.v = CFG_V;
   return c;
 }
 const saveCfg = () => localStorage.setItem("meonote:cfg", JSON.stringify(cfg));
@@ -213,7 +221,7 @@ function renderRich(el, text) {
 function drawItems(p) {
   const div = viewer.querySelector(`.page[data-p="${p}"]`);
   if (!div) return;
-  div.querySelectorAll(".note,.num,.hl,.box,svg.links").forEach((e) => {
+  div.querySelectorAll(".note,.num,.hl,.box,svg.links,svg.arrows").forEach((e) => {
     if (S.editing && e.dataset.id === S.editing) return;
     S.els.delete(e.dataset.id); e.remove();
   });
@@ -221,7 +229,7 @@ function drawItems(p) {
   for (const it of S.items) {
     if (it.p !== p) continue;
     if (it.k === "hl") {
-      const c = lighten(colorOf(it), 0.55);
+      const c = rgba(colorOf(it), cfg.hlAlpha);
       for (const [x, y, w, h] of it.rects) {
         const e = document.createElement("div");
         e.className = "hl"; e.dataset.id = it.id; e.style.background = c;
@@ -231,10 +239,10 @@ function drawItems(p) {
     } else if (it.k === "num") {
       const e = document.createElement("div");
       e.className = "num" + (it.qn ? " q" : "") + (S.sel.has(it.id) ? " sel" : ""); e.dataset.id = it.id;
-      e.textContent = it.qn ? `?-${it.qn}` : it.n;
+      e.textContent = it.qn ? (cfg.qNum ? `?-${it.qn}` : "?") : it.n;
       e.style.left = X(it.x) + "px"; e.style.top = px(it.y);
-      e.style.height = px(it.qn ? 14 : 18); e.style.fontSize = px(it.qn ? 9.5 : 11);
-      if (it.qn) { e.style.padding = `0 ${px(3)}`; e.style.borderColor = e.style.color = colorOf(it); }
+      e.style.height = px(it.qn ? 16 : 18); e.style.fontSize = px(it.qn ? 11 : 11);
+      if (it.qn) { e.style.padding = `0 ${px(4)}`; e.style.minWidth = px(16); e.style.borderWidth = px(1.2); }
       else e.style.width = px(18);
       div.appendChild(e); S.els.set(it.id, e);
     } else if (it.k === "box") {
@@ -260,6 +268,33 @@ function drawItems(p) {
     }
   }
   drawLinks(p);
+  drawArrows(p);
+}
+// Gezeichnete Pfeile (Werkzeug „Pfeil“)
+function drawArrows(p) {
+  const div = viewer.querySelector(`.page[data-p="${p}"]`);
+  if (!div) return;
+  div.querySelector("svg.arrows")?.remove();
+  const list = S.items.filter((i) => i.p === p && i.k === "arrow");
+  if (!list.length) return;
+  const NS = "http://www.w3.org/2000/svg", sc = S.scale;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "arrows");
+  svg.setAttribute("width", div.style.width); svg.setAttribute("height", div.style.height);
+  for (const a of list) {
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "arrow" + (S.sel.has(a.id) ? " sel" : "")); g.dataset.id = a.id;
+    const x1 = X(a.x1), y1 = a.y1 * sc, x2 = X(a.x2), y2 = a.y2 * sc;
+    const sw = Math.max(1, a.sw * sc), len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const ux = (x2 - x1) / len, uy = (y2 - y1) / len, hs = Math.max(7, (4 + a.sw * 2.5) * sc);
+    const bx = x2 - ux * hs, by = y2 - uy * hs;
+    const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); g.appendChild(e); return e; };
+    mk("line", { x1, y1, x2, y2, class: "hit" });
+    mk("line", { x1, y1, x2: bx, y2: by, stroke: a.col, "stroke-width": sw, "stroke-linecap": "round", opacity: a.a ?? 1 });
+    mk("polygon", { points: `${x2},${y2} ${bx - uy * hs * 0.45},${by + ux * hs * 0.45} ${bx + uy * hs * 0.45},${by - ux * hs * 0.45}`, fill: a.col, opacity: a.a ?? 1 });
+    svg.appendChild(g); S.els.set(a.id, g);
+  }
+  div.appendChild(svg);
 }
 function placeNote(e, it) {
   e.style.left = X(noteX(it)) + "px"; e.style.top = px(it.y);
@@ -276,6 +311,11 @@ function placeBox(e, it) {
   e.style.background = it.hasFill ? rgba(it.fill, it.alpha) : "transparent";
   e.style.color = it.tc; e.style.fontSize = px(it.fs);
 }
+// etwas dunkler, damit Pastell-Linien sichtbar bleiben
+function deeper(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * 0.8).toString(16).padStart(2, "0")).join("");
+}
 function shade(hex) {
   const n = parseInt(hex.slice(1), 16);
   return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * 0.62).toString(16).padStart(2, "0")).join("");
@@ -291,7 +331,7 @@ function drawLinks(p) {
   svg.setAttribute("width", div.style.width); svg.setAttribute("height", div.style.height);
   const sc = S.scale;
   for (const n of S.items) {
-    if (n.p !== p || n.k !== "note" || !n.anchors?.length) continue;
+    if (!cfg.links || n.p !== p || n.k !== "note" || !n.anchors?.length) continue;
     if (n.side !== "P" && cfg.mw[n.side] < 1) continue;
     const el = S.els.get(n.id);
     const h = el ? el.offsetHeight / sc : n.fs * 1.6;
@@ -304,12 +344,12 @@ function drawLinks(p) {
       const line = document.createElementNS(NS, "line");
       line.setAttribute("x1", X(sx)); line.setAttribute("y1", sy * sc);
       line.setAttribute("x2", X(a.x)); line.setAttribute("y2", a.y * sc);
-      line.setAttribute("stroke", c); line.setAttribute("stroke-width", Math.max(1, 0.9 * sc));
+      line.setAttribute("stroke", deeper(c)); line.setAttribute("stroke-width", Math.max(1, 0.9 * sc));
       line.setAttribute("stroke-dasharray", `${4 * sc} ${3 * sc}`); line.setAttribute("opacity", "0.75");
       svg.appendChild(line);
       const dot = document.createElementNS(NS, "circle");
       dot.setAttribute("cx", X(a.x)); dot.setAttribute("cy", a.y * sc); dot.setAttribute("r", 2.2 * sc);
-      dot.setAttribute("fill", c);
+      dot.setAttribute("fill", deeper(c));
       svg.appendChild(dot);
     }
   }
@@ -433,11 +473,11 @@ function markSelection(shift) {
     const b = { id: uid(), k: "num", p, qn, tab: tab.id, col: tab.color, x: Math.min(lastLine[0] + lastLine[2] + 2, pg.w - 22), y: lastLine[1] - 9, quote };
     S.items.push(b, { id: uid(), k: "hl", p, rects: lines, tab: tab.id, col: tab.color, note: b.id, quote });
     persist(); drawItems(p);
-    return msg(`Frage ?-${qn} markiert. Für eine Notiz dazu den Rand „${tab.side === "L" ? "links" : "rechts"}“ öffnen.`);
+    return msg(`Frage markiert. Für eine Notiz dazu den Rand „${tab.side === "L" ? "links" : "rechts"}“ öffnen.`);
   }
   const rebuilt = ensureMargin(tab.side);
-  // Die Notiz übernimmt den markierten Text; bei Fragen beginnt sie mit ?-n
-  const n = newNote(p, tab.side, 0, first[1] - 3, tab, { quote, text: qn ? `?-${qn} ` : quote });
+  // Die Notiz übernimmt den markierten Text; bei Fragen beginnt sie mit ? bzw. ?-n
+  const n = newNote(p, tab.side, 0, first[1] - 3, tab, { quote, text: qn ? (cfg.qNum ? `?-${qn} ` : "? ") : quote });
   if (qn) n.qn = qn;
   n.anchors.push(anchor(tab.side));
   S.items.push(n, { id: uid(), k: "hl", p, rects: lines, tab: tab.id, col: tab.color, note: n.id, quote });
@@ -482,7 +522,7 @@ let drag = null;
 viewer.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || !S.pdf) return;
   const div = e.target.closest(".page");
-  const noteEl = e.target.closest(".note,.num,.box");
+  const noteEl = e.target.closest(".note,.num,.box,.arrow");
   if (noteEl && noteEl.dataset.id === S.editing) return;
   if (S.editing) commitEdit();
   if (e.target.classList.contains("grip")) {
@@ -495,7 +535,16 @@ viewer.addEventListener("pointerdown", (e) => {
     const x = (e.clientX - R.left) / S.scale - cfg.mw.L, y = (e.clientY - R.top) / S.scale;
     const st = cfg.box;
     const it = { id: uid(), k: "box", p: +div.dataset.p, x, y, w: 1, h: 1, text: "", ...st };
-    drag = { kind: "draw", it, x0: x, y0: y, R, moved: false };
+    drag = { kind: "draw", it, x0: x, y0: y, div, moved: false };
+    document.body.classList.add("drawing"); window.getSelection().removeAllRanges();
+    e.preventDefault(); return;
+  }
+  if (S.tool === "arrow" && div && !noteEl) {
+    const R = div.getBoundingClientRect();
+    const x = (e.clientX - R.left) / S.scale - cfg.mw.L, y = (e.clientY - R.top) / S.scale;
+    const it = { id: uid(), k: "arrow", p: +div.dataset.p, x1: x, y1: y, x2: x, y2: y, col: cfg.arrow.col, sw: cfg.arrow.sw, a: cfg.arrow.a ?? 1 };
+    drag = { kind: "draw", it, div, moved: false };
+    document.body.classList.add("drawing"); window.getSelection().removeAllRanges();
     e.preventDefault(); return;
   }
   if (noteEl) {
@@ -504,7 +553,7 @@ viewer.addEventListener("pointerdown", (e) => {
     else if (!S.sel.has(id)) { S.sel.clear(); S.sel.add(id); }
     refreshSel();
     const items = S.items.filter((i) => S.sel.has(i.id) && i.p === +div.dataset.p);
-    drag = { kind: "move", items, start: items.map((i) => ({ i, x: i.k === "note" && i.side !== "P" ? i.xr : i.x, y: i.y })), x0: e.clientX, y0: e.clientY, moved: false };
+    drag = { kind: "move", items, start: items.map((i) => ({ i, x: i.k === "note" && i.side !== "P" ? i.xr : i.x, y: i.y, a: i.k === "arrow" ? [i.x1, i.y1, i.x2, i.y2] : null })), x0: e.clientX, y0: e.clientY, moved: false };
     e.preventDefault(); return;
   }
   if (!div) { S.sel.clear(); refreshSel(); return; }
@@ -537,7 +586,12 @@ window.addEventListener("pointermove", (e) => {
     if (drag.kind === "draw") { S.items.push(drag.it); drawItems(drag.it.p); }
   }
   if (drag.kind === "draw") {
-    const it = drag.it, x = (e.clientX - drag.R.left) / sc - cfg.mw.L, y = (e.clientY - drag.R.top) / sc;
+    // Seitenlage bei jeder Bewegung neu messen (die Ansicht kann beim Ziehen scrollen)
+    const R = drag.div.getBoundingClientRect(), pg = S.pages[drag.it.p];
+    const x = Math.max(-cfg.mw.L, Math.min(pg.w + cfg.mw.R, (e.clientX - R.left) / sc - cfg.mw.L));
+    const y = Math.max(0, Math.min(pg.h, (e.clientY - R.top) / sc));
+    const it = drag.it;
+    if (it.k === "arrow") { it.x2 = x; it.y2 = y; drawArrows(it.p); return; }
     it.x = Math.min(x, drag.x0); it.y = Math.min(y, drag.y0);
     it.w = Math.abs(x - drag.x0); it.h = Math.abs(y - drag.y0);
     const el = S.els.get(it.id); if (el) placeBox(el, it);
@@ -558,20 +612,23 @@ window.addEventListener("pointermove", (e) => {
     const dx = (e.clientX - drag.x0) / sc, dy = (e.clientY - drag.y0) / sc;
     for (const s of drag.start) {
       const i = s.i;
+      if (i.k === "arrow") { i.x1 = s.a[0] + dx; i.y1 = s.a[1] + dy; i.x2 = s.a[2] + dx; i.y2 = s.a[3] + dy; continue; }
       if (i.k === "note" && i.side !== "P") i.xr = s.x + dx; else i.x = s.x + dx;
       i.y = s.y + dy;
       const el = S.els.get(i.id);
       if (!el) continue;
       if (i.k === "note") placeNote(el, i); else if (i.k === "box") placeBox(el, i); else { el.style.left = X(i.x) + "px"; el.style.top = px(i.y); }
     }
-    if (drag.start.length) drawLinks(drag.start[0].i.p);
+    if (drag.start.length) { drawLinks(drag.start[0].i.p); if (drag.start.some((s) => s.a)) drawArrows(drag.start[0].i.p); }
   }
 });
 window.addEventListener("pointerup", () => {
   const d = drag; drag = null;
+  document.body.classList.remove("drawing");
   if (!d?.moved) return;
   if (d.kind === "draw") {
-    if (d.it.w < 6 || d.it.h < 6) { S.items = S.items.filter((i) => i !== d.it); drawItems(d.it.p); return; }
+    const tiny = d.it.k === "arrow" ? Math.hypot(d.it.x2 - d.it.x1, d.it.y2 - d.it.y1) < 6 : d.it.w < 6 || d.it.h < 6;
+    if (tiny) { S.items = S.items.filter((i) => i !== d.it); drawItems(d.it.p); return; }
     S.sel.clear(); S.sel.add(d.it.id); refreshSel();
   }
   if (d.kind === "resize" && d.it.k === "note") unstack([d.it.p]);
@@ -667,8 +724,8 @@ viewer.addEventListener("scroll", () => {
 
 // ------------------------------------------------------------------ Auswahl & Seitenleiste
 function refreshSel() {
-  viewer.querySelectorAll(".note,.num,.box").forEach((e) => e.classList.toggle("sel", S.sel.has(e.dataset.id)));
-  updateSide(); updateBoxPanel();
+  viewer.querySelectorAll(".note,.num,.box,.arrow").forEach((e) => e.classList.toggle("sel", S.sel.has(e.dataset.id)));
+  updateSide(); updateBoxPanel(); renderPalette(); updateContext();
 }
 function selNotes() { return S.items.filter((i) => i.k === "note" && S.sel.has(i.id)); }
 function updateSide() {
@@ -762,6 +819,7 @@ function renderTabs() {
       box.appendChild(b);
     }
   }
+  renderPalette();
 }
 function renameTab(t) {
   const n = prompt("Name des Tabs", t.name);
@@ -779,6 +837,7 @@ function tabMenu(t, x, y) {
     ["🎨 Farbe ändern", () => pickColor(t)],
     [other === "R" ? "➡️ In den rechten Rand" : "⬅️ In den linken Rand", () => { t.side = other; saveCfg(); renderTabs(); }],
     ["🗑️ Tab löschen", () => {
+      if (t.fixed) return msg("Der Tab „Fragen“ ist fest und kann nicht gelöscht werden.");
       if (cfg.tabs.length < 2) return msg("Mindestens ein Tab bleibt erhalten.");
       if (!confirm(`Tab „${t.name}“ löschen? Vorhandene Notizen bleiben erhalten.`)) return;
       cfg.tabs = cfg.tabs.filter((q) => q !== t);
@@ -807,7 +866,7 @@ function showMenu(x, y, entries) {
 document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) $("menu").hidden = true; });
 
 viewer.addEventListener("contextmenu", (e) => {
-  const el = e.target.closest(".note,.num,.box");
+  const el = e.target.closest(".note,.num,.box,.arrow");
   if (!el) return;
   e.preventDefault();
   if (!S.sel.has(el.dataset.id)) { S.sel.clear(); S.sel.add(el.dataset.id); refreshSel(); }
@@ -830,6 +889,7 @@ function syncMarginInputs() {
   for (const s of ["L", "R"]) {
     $("mw" + s).value = cfg.mw[s] || cfg.mwLast[s] || DEF_MARGIN;
     $("open" + s).checked = cfg.mw[s] > 0;
+    $("row" + s).classList.toggle("on", cfg.mw[s] > 0);
   }
 }
 for (const side of ["L", "R"]) {
@@ -845,7 +905,7 @@ for (const side of ["L", "R"]) {
     saveCfg(); syncMarginInputs(); if (S.pdf) buildPages(); updatePrintInfo();
   });
 }
-$("bColor").onclick = () => pickColor(activeTab());
+renderPalette();
 
 function zoom(f) {
   if (!S.pdf) return;
@@ -870,6 +930,7 @@ function setTool(t) {
   document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("on", b.dataset.tool === t));
   document.body.className = document.body.className.replace(/\bt-\w+/g, "").trim() + " t-" + t;
   if (S.armed) { S.armed = false; renderNums(); }
+  if ($("swatches")) { renderPalette(); updateContext(); }
 }
 document.querySelectorAll(".tool").forEach((b) => b.onclick = () => setTool(b.dataset.tool));
 
@@ -960,11 +1021,95 @@ document.addEventListener("keydown", (e) => {
     S.sel = new Set(S.items.filter((i) => i.k === "note").map((i) => i.id)); refreshSel();
   } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSel(); }
   else if (!mod && !e.altKey) {
-    const t = { v: "select", h: "mark", t: "text", r: "box" }[e.key.toLowerCase()];
+    const t = { v: "select", h: "mark", t: "text", r: "box", p: "arrow" }[e.key.toLowerCase()];
     if (t) setTool(t);
   }
 });
 
 // ------------------------------------------------------------------ Start
-syncMarginInputs(); renderTabs(); renderNums(); setTool("mark"); updateSide(); updateBoxPanel();
+// ------------------------------------------------------------------ Farbpalette & Deckkraft
+// Die Farbe gilt für das aktive Werkzeug: Markieren → aktiver Tab, Rahmen → Randfarbe, Pfeil → Pfeilfarbe.
+// Sind Rahmen oder Pfeile ausgewählt, werden diese umgefärbt.
+function paletteTarget() {
+  const sel = S.items.filter((i) => S.sel.has(i.id) && (i.k === "box" || i.k === "arrow"));
+  if (sel.length) return { kind: "sel", sel };
+  if (S.tool === "box") return { kind: "box" };
+  if (S.tool === "arrow") return { kind: "arrow" };
+  return { kind: "tab" };
+}
+function currentColor() {
+  const t = paletteTarget();
+  if (t.kind === "sel") return t.sel[0].k === "box" ? t.sel[0].stroke : t.sel[0].col;
+  if (t.kind === "box") return cfg.box.stroke;
+  if (t.kind === "arrow") return cfg.arrow.col;
+  return activeTab().color;
+}
+function currentAlpha() {
+  const t = paletteTarget();
+  if (t.kind === "sel") return t.sel[0].k === "box" ? t.sel[0].alpha : t.sel[0].a ?? 1;
+  if (t.kind === "box") return cfg.box.alpha;
+  if (t.kind === "arrow") return cfg.arrow.a ?? 1;
+  return cfg.hlAlpha;
+}
+function applyColor(c) {
+  const t = paletteTarget();
+  if (t.kind === "tab") {
+    const tab = activeTab(); tab.color = c;
+    S.items.forEach((i) => { if (i.tab === tab.id) i.col = c; });
+    saveCfg(); persist(); renderTabs(); redrawAll();
+  } else {
+    pushUndo();
+    if (t.kind === "sel") t.sel.forEach((i) => { if (i.k === "box") i.stroke = c; else i.col = c; });
+    if (t.kind === "box") cfg.box.stroke = c;
+    if (t.kind === "arrow") cfg.arrow.col = c;
+    saveCfg(); persist(); redrawAll(); updateBoxPanel();
+  }
+  renderPalette();
+}
+function applyAlpha(a) {
+  const t = paletteTarget();
+  if (t.kind === "tab") { cfg.hlAlpha = a; saveCfg(); redrawAll(); return; }
+  if (t.kind === "sel") t.sel.forEach((i) => { if (i.k === "box") { i.alpha = a; i.hasFill = true; } else i.a = a; });
+  if (t.kind === "box") { cfg.box.alpha = a; cfg.box.hasFill = true; }
+  if (t.kind === "arrow") cfg.arrow.a = a;
+  saveCfg(); persist(); redrawAll(); updateBoxPanel();
+}
+function renderPalette() {
+  const box = $("swatches"); box.textContent = "";
+  const cur = currentColor().toLowerCase();
+  for (const c of PALETTE) {
+    const b = document.createElement("button");
+    b.className = "sw" + (c.toLowerCase() === cur ? " on" : ""); b.style.background = c; b.title = c;
+    b.onclick = () => applyColor(c);
+    box.appendChild(b);
+  }
+  const t = paletteTarget();
+  $("palFor").textContent = { tab: `Farbe · ${activeTab().name}`, box: "Rahmen", arrow: "Pfeil", sel: "Auswahl" }[t.kind];
+  $("alpha").value = currentAlpha();
+}
+$("bColor").onclick = () => {
+  const c = $("colorPick"); c.value = currentColor();
+  c.oninput = () => applyColor(c.value);
+  c.click();
+};
+$("alpha").addEventListener("input", (e) => applyAlpha(parseFloat(e.target.value)));
+// Seitenleiste: nur die Abschnitte zum aktiven Werkzeug bzw. zur Auswahl zeigen
+function updateContext() {
+  const kinds = new Set(S.items.filter((i) => S.sel.has(i.id)).map((i) => i.k));
+  $("fsNote").hidden = !(["mark", "text"].includes(S.tool) || kinds.has("note"));
+  $("fsBox").hidden = !(S.tool === "box" || kinds.has("box"));
+}
+$("links").checked = cfg.links;
+$("links").addEventListener("change", (e) => { cfg.links = e.target.checked; saveCfg(); redrawAll(); });
+$("aSw").value = cfg.arrow.sw;
+$("aSw").addEventListener("change", (e) => {
+  const v = parseFloat(e.target.value); if (!(v > 0)) return;
+  cfg.arrow.sw = v; saveCfg();
+  const sel = S.items.filter((i) => i.k === "arrow" && S.sel.has(i.id));
+  if (sel.length) { pushUndo(); sel.forEach((i) => (i.sw = v)); persist(); redrawAll(); }
+});
+$("qNum").checked = cfg.qNum;
+$("qNum").addEventListener("change", (e) => { cfg.qNum = e.target.checked; saveCfg(); redrawAll(); });
+
+syncMarginInputs(); renderTabs(); renderNums(); setTool("mark"); updateSide(); updateBoxPanel(); renderPalette();
 window.addEventListener("resize", () => { if (S.pdf) viewer.dispatchEvent(new Event("scroll")); });
